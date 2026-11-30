@@ -119,7 +119,7 @@ async function send(event) {
 
   try {
     const { message, text: answer } = await streamInto(body, (onText) =>
-      askFree({ messages: chat.messages, webSearch, choice, onText }),
+      askFree({ messages: chat.messages, webSearch, choice, onText, topic: chat.topic ?? { path: [chat.category] } }),
     );
     // thinking 블록과 검색 블록까지 포함한 content 전체를 그대로 이어 붙인다.
     chat.messages.push({ role: 'assistant', content: message.content });
@@ -268,7 +268,7 @@ export function initAskView({ onQuiz, onOpenChat }) {
   const nav = attachChatNav($('#a-log'), { questionSelector: '.bubble.user', bottom: $('#a-form'), dock: $('#view-ask .chat-dock') });
   attachExport(nav, $('#a-log'), () => chat && { title: chat.title, context: chat.context, pairs: chat.history });
   attachMemoryFinder(nav, $('#a-log'), () => chat);
-  quizOptions = attachChatQuizOptions($('#a-quiz'), $('#a-quiz-options'), quizFromChat);
+  quizOptions = attachChatQuizOptions($('#a-quiz'), $('#a-quiz-options'), quizFromChat, () => chat?.topic?.path?.[0] ?? chat?.category);
   itemActions = attachItemActions($('#a-item-actions'), {
     // 저장된 대화일 때만 보인다. 첫 답을 받기 전의 대화는 아직 저장소에 없다.
     getTarget: () => (chat && get('chats', chat.id) ? { kind: 'chat', id: chat.id } : null),

@@ -161,6 +161,19 @@ pre {
 .choice.right { background: var(--ok-bg); border-color: var(--ok); }
 .choice.wrong { background: var(--bad-bg); border-color: var(--bad); }
 
+/* 낱말 배열 문제 (word-order.js). 위가 만든 문장, 아래가 남은 조각이다. */
+.word-order { margin: 12px 0; }
+.word-answer, .word-pool { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.word-answer { min-height: 52px; padding: 6px; margin-bottom: 10px; border: 1px dashed var(--border); border-radius: 8px; }
+.tile { min-height: 40px; padding: 6px 12px; font-size: 1.05rem; }
+.word-answer .tile { border-color: var(--accent); }
+.tile.used { visibility: hidden; }
+
+/* 발음 듣기 (speech.js). 글 바로 뒤에 작은 버튼을 붙인다. */
+.speak-text { white-space: normal; }
+button.speak { min-height: 0; padding: 0 4px; margin-left: 2px; border: 0; background: none; font-size: 0.95em; line-height: 1; vertical-align: baseline; }
+button.speak::before { content: '🔊'; }
+
 .verdict { font-size: 1.2rem; font-weight: 700; }
 .verdict.correct { color: var(--ok); }
 .verdict.partial { color: var(--warn); }

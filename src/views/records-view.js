@@ -5,6 +5,7 @@ import { sourcesBlock, metaLine, chatContextBlock } from '../chat-ui.js';
 import { attachChatNav } from '../chat-nav.js';
 import { pairActions, appendQuestionActions, attachExport } from '../qa-export.js';
 import { decoratePre } from '../code-block.js';
+import { stripSpeech } from '../speech.js';
 import { list, get } from '../store.js';
 import { forkButton } from '../fork-dialog.js';
 import { forkOriginLine, summaryBlock, forkBadge } from '../fork-ui.js';
@@ -318,12 +319,13 @@ function recordDetail(r) {
     h('h4', {}, '문제'),
     mdBlock(q.prompt),
     q.code ? decoratePre(h('pre', {}, h('code', {}, q.code))) : '',
-    q.choices.length ? h('ol', {}, q.choices.map((c) => h('li', {}, c))) : '',
+    q.choices.length ? h('ol', {}, q.choices.map((c) => h('li', {}, stripSpeech(c)))) : '',
+    q.tiles?.length ? h('p', { class: 'muted small' }, `낱말 조각: ${q.tiles.map(stripSpeech).join(' / ')}`) : '',
     h('h4', {}, '내 답'),
     h('p', {}, r.userAnswer || '(모르겠어요)'),
     r.feedback ? mdBlock(r.feedback) : '',
     h('h4', {}, '모범 답안'),
-    mdBlock(q.choices.length ? `${q.answer_index + 1}\\. ${q.choices[q.answer_index]}` : q.answer),
+    mdBlock(q.choices.length ? `${q.answer_index + 1}\\. ${stripSpeech(q.choices[q.answer_index])}` : q.answer),
     h('h4', {}, '해설'),
     mdBlock(q.explanation),
     r.tutor?.length ? h('h4', {}, `더 물어본 내용 (${r.tutor.length}개)`) : '',

@@ -2,15 +2,21 @@
 import { z } from 'zod';
 import { callJson, streamChat, FormatError } from './api.js';
 import { memoryPrompt } from './memory.js';
+import { EXPLANATION_RULES } from './explanation-rules.js';
+import { languageOf } from './language.js';
+import { languageQuestionSystem, LANGUAGE_GRADE_SYSTEM, LANGUAGE_TUTOR_SYSTEM, SPEECH_RULES, languageChatRules } from './language-prompts.js';
 
+// word_order 와 translate 는 언어 분야 (language-prompts.js) 에서만 낸다. tiles 는 word_order 의 낱말 조각이다.
+// tiles 가 생기기 전에 저장한 기록에는 tiles 가 없다.
 const QuestionSchema = z.object({
-  type: z.enum(['multiple_choice', 'short_answer', 'code_reading', 'explain']),
+  type: z.enum(['multiple_choice', 'short_answer', 'code_reading', 'explain', 'word_order', 'translate']),
   concept: z.string(),
   prompt: z.string(),
   code: z.string(),
   code_language: z.string(),
   choices: z.array(z.string()),
   answer_index: z.number().int(),
+  tiles: z.array(z.string()),
   answer: z.string(),
   explanation: z.string(),
 });
@@ -35,15 +41,9 @@ const QUESTION_SYSTEM = `너는 프로그래밍과 컴퓨터 과학을 가르치
 - code: 문제에 딸린 코드. 없으면 빈 문자열. code_language 는 그 언어 이름이고, 코드가 없으면 빈 문자열.
 - choices: 객관식 보기 4개. 객관식이 아니면 빈 배열.
 - answer_index: 객관식 정답의 0부터 센 위치. 객관식이 아니면 -1.
+- tiles: 빈 배열.
 - answer: 모범 답안. 서술형은 채점 기준이 될 핵심 요소를 포함한다.
-- explanation: Markdown 으로 쓰고, 휴대폰 화면에서 훑어 읽을 수 있게 짧은 덩어리로 역할마다 나눈다. 문단, 목록, 표 사이에는 빈 줄을 둔다 (JSON 문자열에서는 \\n\\n).
-  - 첫 줄: 왜 그 답인지 결론을 한 문장으로 쓴다.
-  - 이어서 원리를 설명한다. 한 문단은 세 문장을 넘기지 않고, 다루는 생각이 바뀌면 새 문단을 연다. 동작 순서나 단계는 번호 목록으로, 조건이나 요소가 셋 이상이면 목록으로 쓴다. 두 방식을 견주면 표로 쓴다. 핵심 용어는 **굵게** 쓴다.
-  - 객관식이면 이어서 오답 보기마다 목록 항목 하나를 쓴다. 꼴은 「- **1번** (보기 요지): 왜 틀렸는지」 이고 번호는 보기 번호다. 정답 보기는 넣지 않는다.
-  - 객관식이 아니면 흔한 오해가 둘 이상일 때 같은 꼴의 목록으로 쓴다.
-  - 해결책이나 대안이 여럿이면 마지막에 목록으로 쓴다. 하나면 한 문장으로 쓴다.
-  - 「첫 번째 보기는…, 세 번째 보기는…」 처럼 나란한 항목을 한 문단에 이어 쓰지 않는다.
-  - 모든 설명을 한 문단에 몰아 쓰지 않는다.`;
+${EXPLANATION_RULES}`;
 
 const GRADE_SYSTEM = `너는 프로그래밍과 컴퓨터 과학 문제의 채점자다. 모범 답안과 학습자 답을 비교해 판정한다.
 
@@ -73,7 +73,7 @@ const TUTOR_SYSTEM = `너는 프로그래밍과 컴퓨터 과학 튜터다. 학�
 ${VISUAL_RULES}
 - 한국어로 답한다. 코드와 식별자는 원래 글자로 둔다. Markdown 을 쓸 수 있다.`;
 
-const FREE_TUTOR_SYSTEM = `너는 프로그래밍과 컴퓨터 과학 튜터다. 학습자가 궁금한 것을 자유롭게 묻는다.
+const FREE_TUTOR_SYSTEM = `너는 프로그래밍과 컴퓨터 과학, 외국어와 국어를 가르치는 튜터다. 학습자가 궁금한 것을 자유롭게 묻는다.
 
 - 개념의 원리를 먼저 설명하고, 필요하면 작은 예시나 코드로 보여 준다.
 - 질문에 오해가 섞여 있으면 그 오해가 왜 생기기 쉬운지와 함께 바로잡는다.
@@ -82,6 +82,7 @@ const FREE_TUTOR_SYSTEM = `너는 프로그래밍과 컴퓨터 과학 튜터다.
 - 웹 검색 도구가 주어지면 최신 버전, 공식 문서, 표준 명세처럼 확인이 필요한 내용에만 검색한다. 잘 알려진 개념은 검색 없이 설명한다.
 ${LINK_RULES}
 ${VISUAL_RULES}
+${SPEECH_RULES}
 - 한국어로 답한다. 코드와 식별자는 원래 글자로 둔다. Markdown 을 쓸 수 있다.`;
 
 const CHAT_CONTEXT_LIMIT = 6000;
@@ -116,24 +117,43 @@ export async function generateQuestion({ topic, difficulty, type, avoidConcepts 
     lines.push('', '최근에 이미 낸 개념이다. 겹치지 않게 다른 개념을 골라라:', ...avoidConcepts.map((c) => `- ${c}`));
   }
   const user = lines.join('\n');
-  const question = await callJson({ system: QUESTION_SYSTEM, user, schema: QuestionSchema, effort: 'medium', choice });
-  const problem = formatProblem(question);
-  if (!problem) return question;
+  const lang = languageOf(topic);
+  const system = lang ? languageQuestionSystem(lang) : QUESTION_SYSTEM;
+  const question = await callJson({ system, user, schema: QuestionSchema, effort: 'medium', choice });
+  const problem = formatProblem(question, lang);
+  if (!problem) return withTiles(question);
   // 어긋난 점을 알려 주고 한 번만 다시 낸다.
   const retry = await callJson({
-    system: QUESTION_SYSTEM,
+    system,
     user: `${user}\n\n앞서 낸 문제는 형식이 어긋났다: ${problem}\n필드 규칙대로 새로 내라.`,
     schema: QuestionSchema,
     effort: 'medium',
     choice,
   });
-  const retryProblem = formatProblem(retry);
+  const retryProblem = formatProblem(retry, lang);
   if (retryProblem) throw new FormatError(retryProblem);
-  return retry;
+  return withTiles(retry);
 }
 
-// type 과 choices, prompt 가 어긋난 점을 문장으로 돌려준다. 맞으면 null.
-function formatProblem(q) {
+// 분야마다 낼 수 있는 형식. 언어 분야가 아니면 null 키를 쓴다.
+const ALLOWED_TYPES = {
+  null: ['multiple_choice', 'short_answer', 'code_reading', 'explain'],
+  ko: ['multiple_choice', 'short_answer', 'explain'],
+  foreign: ['multiple_choice', 'word_order', 'translate', 'short_answer'],
+};
+
+// word_order 가 아닌 문제의 tiles 는 쓰지 않으므로 비운다.
+const withTiles = (q) => (q.type === 'word_order' ? q : { ...q, tiles: [] });
+
+// type 과 choices, tiles, prompt 가 어긋난 점을 문장으로 돌려준다. 맞으면 null.
+function formatProblem(q, lang = null) {
+  const allowed = ALLOWED_TYPES[lang && lang !== 'ko' ? 'foreign' : lang];
+  if (!allowed.includes(q.type)) return `${q.type} 은 이 분야에서 쓰지 않는 형식이다. ${allowed.join(', ')} 중 하나로 내라.`;
+  if (q.type === 'word_order') {
+    if (q.tiles.length < 2 || q.tiles.length > 10) return `word_order 인데 낱말 조각이 ${q.tiles.length}개다. tiles 에 조각을 3~8개 넣어라.`;
+    if (q.choices.length) return 'word_order 인데 보기가 있다. choices 는 빈 배열이다.';
+    return null;
+  }
   if (q.type === 'multiple_choice') {
     if (q.choices.length !== 4) return `multiple_choice 인데 보기가 ${q.choices.length}개다. 보기를 4개 넣어라.`;
     if (q.answer_index < 0 || q.answer_index >= q.choices.length) return 'answer_index 가 보기 범위를 벗어났다.';
@@ -152,8 +172,8 @@ export function gradeChoice(question, index) {
     : { verdict: 'wrong', feedback: `고른 답: ${question.choices[index] ?? '(없음)'}` };
 }
 
-// choice 는 generateQuestion 과 같다. 노력이 'auto' 면 low 다.
-export async function gradeAnswer(question, userAnswer, choice) {
+// choice 는 generateQuestion 과 같다. 노력이 'auto' 면 low 다. topic 이 언어 분야면 언어 채점 프롬프트를 쓴다.
+export async function gradeAnswer(question, userAnswer, choice, topic = null) {
   if (!userAnswer.trim()) return { verdict: 'wrong', feedback: '답을 적지 않았어요.' };
   const user = [
     '## 문제',
@@ -164,7 +184,8 @@ export async function gradeAnswer(question, userAnswer, choice) {
     '## 학습자 답',
     userAnswer,
   ].join('\n');
-  return callJson({ system: GRADE_SYSTEM, user, schema: GradeSchema, effort: 'low', choice });
+  const system = languageOf(topic) ? LANGUAGE_GRADE_SYSTEM : GRADE_SYSTEM;
+  return callJson({ system, user, schema: GradeSchema, effort: 'low', choice });
 }
 
 // 튜터 대화의 첫 메시지. 문제와 채점 결과를 맥락으로 넣는다.
@@ -176,6 +197,7 @@ export function tutorContext(record) {
     q.prompt,
     q.code ? `\`\`\`${q.code_language}\n${q.code}\n\`\`\`` : '',
     q.choices.length ? q.choices.map((c, i) => `${i + 1}. ${c}`).join('\n') : '',
+    q.tiles?.length ? `낱말 조각: ${q.tiles.join(' / ')}` : '',
     '## 모범 답안',
     q.answer,
     '## 해설',
@@ -189,13 +211,17 @@ export function tutorContext(record) {
     .join('\n');
 }
 
-export function askTutor({ messages, choice, onText }) {
-  return streamChat({ system: TUTOR_SYSTEM, messages, effort: 'medium', choice, onText });
+// topic 은 그 문제의 주제다. 언어 분야면 언어 튜터 프롬프트를 쓴다.
+export function askTutor({ messages, choice, onText, topic = null }) {
+  const system = languageOf(topic) ? LANGUAGE_TUTOR_SYSTEM : TUTOR_SYSTEM;
+  return streamChat({ system, messages, effort: 'medium', choice, onText });
 }
 
 // 「묻기」 대화. 메모리 (memory.js) 중 묻기에도 넣는 항목을 프롬프트 끝에 붙인다.
-export function askFree({ messages, webSearch, choice, onText }) {
-  return streamChat({ system: FREE_TUTOR_SYSTEM + memoryPrompt('ask'), messages, effort: 'medium', webSearch, choice, onText });
+// topic 은 대화의 분야다. 언어 분야면 그 언어를 가르치는 규칙을 덧붙인다.
+export function askFree({ messages, webSearch, choice, onText, topic = null }) {
+  const system = FREE_TUTOR_SYSTEM + languageChatRules(languageOf(topic)) + memoryPrompt('ask');
+  return streamChat({ system, messages, effort: 'medium', webSearch, choice, onText });
 }
 
 // 「묻기」 대화를 출제용 맥락 글로 바꾼다. 길면 최근 대화를 남긴다.

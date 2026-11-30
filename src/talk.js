@@ -3,6 +3,7 @@
 import { streamChat } from './api.js';
 import { VISUAL_RULES, LINK_RULES } from './quiz.js';
 import { memoryPrompt } from './memory.js';
+import { SPEECH_RULES } from './language-prompts.js';
 
 export const TALK_MODE = 'general';
 
@@ -14,6 +15,7 @@ const GENERAL_SYSTEM = `너는 사용자의 질문과 작업을 돕는 조수다
 - 웹 검색 도구가 주어지면 최신 소식, 가격, 일정, 공식 문서처럼 확인이 필요한 내용에만 검색한다.
 ${LINK_RULES}
 ${VISUAL_RULES}
+${SPEECH_RULES}
 - 한국어로 답한다. 코드와 고유한 이름은 원래 글자로 둔다. Markdown 을 쓸 수 있다.`;
 
 // 메모리 (memory.js) 중 「대화」 에 넣는 항목을 프롬프트 끝에 붙인다.

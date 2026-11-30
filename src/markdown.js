@@ -4,6 +4,7 @@ import DOMPurify from 'dompurify';
 import { decorateCodeBlocks, decoratePre } from './code-block.js';
 import { renderVisuals } from './visuals.js';
 import { markdownSyntax } from './markdown-syntax.js';
+import { decorateSpeech } from './speech.js';
 
 marked.setOptions({ gfm: true, breaks: true });
 marked.use(markdownSyntax);
@@ -12,6 +13,7 @@ marked.use(markdownSyntax);
 export function renderMarkdown(el, text, { visuals = false } = {}) {
   el.innerHTML = DOMPurify.sanitize(marked.parse(text ?? ''));
   decorateCodeBlocks(el);
+  decorateSpeech(el);
   if (visuals) renderVisuals(el);
 }
 
