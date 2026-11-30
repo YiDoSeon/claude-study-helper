@@ -1,6 +1,7 @@
 // 언어 공부 분야 (영어, 일본어, 중국어, 국어) 의 출제, 채점, 튜터 프롬프트와 발음 표시 규칙.
 // quiz.js 가 주제의 언어 (language.js 의 languageOf) 를 보고 프로그래밍 프롬프트 대신 이 프롬프트를 쓴다.
 import { EXPLANATION_RULES } from './explanation-rules.js';
+import { stagesOf } from './curriculum.js';
 
 const LANGUAGE_NAMES = { en: '영어', ja: '일본어', zh: '중국어', ko: '국어' };
 
@@ -87,6 +88,26 @@ export const LANGUAGE_TUTOR_SYSTEM = `너는 외국어와 국어 튜터다. 학�
 ${READING_RULES}
 ${SPEECH_RULES}
 - 한국어로 답한다. Markdown 을 쓸 수 있다.`;
+
+// 「배우기」 수업 대화 (lesson: { lang, stageId }) 의 프롬프트 끝에 붙인다. 단계가 목록에 없으면 빈 글.
+export function lessonRules(lesson) {
+  const stages = stagesOf(lesson?.lang);
+  const index = stages.findIndex((s) => s.id === lesson?.stageId);
+  if (index < 0) return '';
+  const stage = stages[index];
+  const before = stages.slice(0, index).map((s) => s.title);
+  return `\n\n이 대화는 ${LANGUAGE_NAMES[lesson.lang]} 수업이다. 학습자는 「${stage.title}」 단계를 처음 배운다.
+- 단계 목표: ${stage.goal}
+- 학습자가 이미 배운 단계: ${before.length ? before.join(', ') : '없음 (아무것도 모르는 상태)'}. 아직 배우지 않은 문법과 낱말은 되도록 쓰지 않고, 쓰면 바로 읽는 법과 뜻을 단다.
+- 첫 답은 휴대폰에서 한 번에 읽을 만한 분량의 수업이다. 다음 차례로 쓰고, 차례마다 소제목 (###) 을 단다.
+  1. 첫 문단: 이 수업에서 배우는 것을 한 문장으로 쓴다. 소제목을 달지 않는다.
+  2. 핵심: 규칙을 짧은 덩어리로 설명한다. 글자 목록이나 활용은 표로 쓴다.
+  3. 예문: 3~5개를 목록으로 쓴다. 항목마다 발음 표시로 감싼 예문, 읽는 법, 한국어 뜻을 쓴다.
+  4. 주의: 한국어와 다른 점이나 흔한 실수를 한두 개 쓴다.
+  5. 확인: 짧은 확인 문제 2~3개를 번호 목록으로 쓴다. 문제마다 바로 아래 줄에 답을 <details><summary>답 보기</summary>답 글</details> 한 줄로 쓴다. 답 글에는 Markdown 을 쓰지 않는다.
+  6. 마지막 문단: 궁금한 것을 더 물어보거나 「이 내용으로 문제 풀기」 로 확인해 보라고 한 문장으로 쓴다.
+- 학습자가 이어서 물으면 이 단계 범위 안에서 답한다. 다음 단계 내용을 물으면 짧게 답하고 그 단계에서 자세히 배운다고 알린다.`;
+}
 
 // 「묻기」 대화의 분야가 언어 분야일 때 프롬프트 끝에 붙인다.
 export function languageChatRules(lang) {

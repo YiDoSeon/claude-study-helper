@@ -28,6 +28,13 @@
   <section id="view-quiz" class="view">
     <form id="quiz-setup" class="card">
       <label>분야 <select id="q-category"></select></label>
+      <div id="q-learn" class="learn-box" hidden>
+        <p class="muted small">처음 배우는 내용이면 수업부터 들어 보세요. 수업은 묻기 화면에서 열리고, 다 읽으면 그 내용으로 문제를 풀 수 있어요.</p>
+        <div class="learn-row">
+          <select id="q-stage" aria-label="수업 단계"></select>
+          <button type="button" id="q-learn-start">배우기</button>
+        </div>
+      </div>
       <label>주제 <select id="q-sub"></select></label>
       <label>세부 주제 (선택) <input id="q-detail" placeholder="예: 클로저, 해시 충돌 처리" autocomplete="off"></label>
       <div class="row">

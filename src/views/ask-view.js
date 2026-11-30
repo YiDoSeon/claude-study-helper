@@ -19,6 +19,7 @@ import { forkOriginLine, summaryBlock } from '../fork-ui.js';
 import { withContext, textMessages, pairConv } from '../chat-thread.js';
 import { attachMemoryFinder } from '../memory-finder.js';
 import { attachChatQuizOptions } from '../chat-quiz-options.js';
+import { lessonChat, lessonRequest } from '../lesson.js';
 
 const FREE_CATEGORY = '자유 질문';
 
@@ -119,7 +120,7 @@ async function send(event) {
 
   try {
     const { message, text: answer } = await streamInto(body, (onText) =>
-      askFree({ messages: chat.messages, webSearch, choice, onText, topic: chat.topic ?? { path: [chat.category] } }),
+      askFree({ messages: chat.messages, webSearch, choice, onText, topic: chat.topic ?? { path: [chat.category] }, lesson: chat.lesson }),
     );
     // thinking 블록과 검색 블록까지 포함한 content 전체를 그대로 이어 붙인다.
     chat.messages.push({ role: 'assistant', content: message.content });
@@ -177,6 +178,20 @@ export function resumeChat(saved) {
     appendPairActions(body, pairConv(saved), t);
   }
   renderChrome();
+}
+
+// 「배우기」 수업을 새 대화로 열고 첫 질문을 보낸다 (lesson.js). 하던 대화는 기록에 남아 있다.
+export function startLesson({ category, lang, stageId }) {
+  chat = lessonChat({ category, lang, stageId });
+  idleTouched = false;
+  picker.set(defaultChoice());
+  quizOptions?.close();
+  $('#a-category').value = category;
+  fillSub(chat.topic.path[1]);
+  $('#a-log').replaceChildren();
+  $('#a-input').value = lessonRequest(lang, stageId);
+  renderChrome();
+  $('#a-form').requestSubmit();
 }
 
 // fork 로 만든 새 대화를 열어 바로 물을 수 있게 한다.

@@ -9,6 +9,7 @@ import { TOPICS, DIFFICULTIES, CUSTOM_CATEGORY_ID, CUSTOM_CATEGORY_LABEL } from 
 import { questionTypesFor, detailPlaceholder, answerPlaceholder, languageOf, isForeign } from '../language.js';
 import { createWordOrder, joinTiles, matchesTiles } from '../word-order.js';
 import { stripSpeech, hasSpeech } from '../speech.js';
+import { attachLessonPicker } from '../lesson-picker.js';
 import { generateQuestion, gradeChoice, gradeAnswer, tutorContext, askTutor } from '../quiz.js';
 import { describeError } from '../api.js';
 import { createChoicePicker, resolveChoice } from '../chat-choice.js';
@@ -416,7 +417,8 @@ function restoreDeletedRecord() {
 
 // ── 초기화 ────────────────────────────────────────────
 
-export function initQuizView({ onContinueInAsk }) {
+// onLesson({ category, lang, stageId }) 은 「배우기」 를 누르면 부른다. 수업은 묻기 화면에서 열린다.
+export function initQuizView({ onContinueInAsk, onLesson }) {
   const saved = remember('quizSetup') ?? {};
   quizChoice = attachQuizChoice($('#q-choice'));
   fillCategories(saved.category);
@@ -424,10 +426,17 @@ export function initQuizView({ onContinueInAsk }) {
   $('#q-detail').value = saved.detail ?? '';
   fillSelect($('#q-difficulty'), DIFFICULTIES.map((d) => ({ value: d, label: d })), saved.difficulty ?? '기초');
   fillTypes(saved.type ?? 'auto');
+  const lessonPicker = attachLessonPicker($('#q-learn'), {
+    select: $('#q-stage'),
+    button: $('#q-learn-start'),
+    getCategory: categoryLabel,
+    onStart: onLesson,
+  });
 
   $('#q-category').addEventListener('change', () => {
     fillSubtopics();
     fillTypes($('#q-type').value);
+    lessonPicker.refresh();
   });
   $('#q-sub').addEventListener('change', () => {
     if ($('#q-sub').value !== ADD_TOPIC) return;

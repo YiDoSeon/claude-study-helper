@@ -169,6 +169,16 @@ pre {
 .word-answer .tile { border-color: var(--accent); }
 .tile.used { visibility: hidden; }
 
+/* 풀기 화면의 「배우기」 칸 (lesson-picker.js). */
+.learn-box { margin: 4px 0 12px; padding: 10px; border: 1px dashed var(--accent); border-radius: 8px; }
+.learn-box p { margin: 0 0 8px; }
+.learn-row { display: flex; gap: 8px; }
+.learn-row select { flex: 1 1 0; min-width: 0; margin: 0; }
+
+/* 수업의 확인 문제 답 (<details>). */
+.md details { margin: 4px 0 8px; }
+.md summary { cursor: pointer; color: var(--accent); }
+
 /* 발음 듣기 (speech.js). 글 바로 뒤에 작은 버튼을 붙인다. */
 .speak-text { white-space: normal; }
 button.speak { min-height: 0; padding: 0 4px; margin-left: 2px; border: 0; background: none; font-size: 0.95em; line-height: 1; vertical-align: baseline; }

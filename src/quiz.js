@@ -4,7 +4,7 @@ import { callJson, streamChat, FormatError } from './api.js';
 import { memoryPrompt } from './memory.js';
 import { EXPLANATION_RULES } from './explanation-rules.js';
 import { languageOf } from './language.js';
-import { languageQuestionSystem, LANGUAGE_GRADE_SYSTEM, LANGUAGE_TUTOR_SYSTEM, SPEECH_RULES, languageChatRules } from './language-prompts.js';
+import { languageQuestionSystem, LANGUAGE_GRADE_SYSTEM, LANGUAGE_TUTOR_SYSTEM, SPEECH_RULES, languageChatRules, lessonRules } from './language-prompts.js';
 
 // word_order 와 translate 는 언어 분야 (language-prompts.js) 에서만 낸다. tiles 는 word_order 의 낱말 조각이다.
 // tiles 가 생기기 전에 저장한 기록에는 tiles 가 없다.
@@ -219,8 +219,9 @@ export function askTutor({ messages, choice, onText, topic = null }) {
 
 // 「묻기」 대화. 메모리 (memory.js) 중 묻기에도 넣는 항목을 프롬프트 끝에 붙인다.
 // topic 은 대화의 분야다. 언어 분야면 그 언어를 가르치는 규칙을 덧붙인다.
-export function askFree({ messages, webSearch, choice, onText, topic = null }) {
-  const system = FREE_TUTOR_SYSTEM + languageChatRules(languageOf(topic)) + memoryPrompt('ask');
+// lesson ({ lang, stageId }) 은 「배우기」 로 시작한 수업 대화다 (lesson.js). 수업 차례 규칙을 덧붙인다.
+export function askFree({ messages, webSearch, choice, onText, topic = null, lesson = null }) {
+  const system = FREE_TUTOR_SYSTEM + languageChatRules(languageOf(topic)) + lessonRules(lesson) + memoryPrompt('ask');
   return streamChat({ system, messages, effort: 'medium', webSearch, choice, onText });
 }
 

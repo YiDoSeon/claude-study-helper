@@ -6,7 +6,7 @@ import { onChange, initStore } from './store.js';
 import { initSaveNotice } from './save-notice.js';
 import { startAutoSync, onStatus } from './sync.js';
 import { initQuizView, startReview, startFromChat } from './views/quiz-view.js';
-import { initAskView, resumeChat, continueFromRecord, closeChatIfOpen, openForkedChat } from './views/ask-view.js';
+import { initAskView, resumeChat, continueFromRecord, closeChatIfOpen, openForkedChat, startLesson } from './views/ask-view.js';
 import { initFork } from './fork-dialog.js';
 import { initTalkView, resumeTalk, openForkedTalk, closeTalkIfOpen } from './views/talk-view.js';
 import { isTalk } from './talk.js';
@@ -88,7 +88,13 @@ async function init() {
     continueFromRecord(record);
     scrollToEnd();
   };
-  initQuizView({ onContinueInAsk: continueInAsk });
+  initQuizView({
+    onContinueInAsk: continueInAsk,
+    onLesson: (lesson) => {
+      goTo('ask');
+      startLesson(lesson);
+    },
+  });
   initReviewView({
     onStart: (item, opts) => {
       goTo('quiz');
