@@ -175,6 +175,9 @@ pre {
 .learn-row { display: flex; gap: 8px; }
 .learn-row select { flex: 1 1 0; min-width: 0; margin: 0; }
 
+/* 「대화」 화면의 연습 칸 (practice-picker.js). .chat-choice 의 select 모양을 따른다. */
+.practice-row select[hidden] { display: none; }
+
 /* 수업의 확인 문제 답 (<details>). */
 .md details { margin: 4px 0 8px; }
 .md summary { cursor: pointer; color: var(--accent); }

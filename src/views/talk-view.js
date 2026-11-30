@@ -17,6 +17,21 @@ import { forkOriginLine, summaryBlock } from '../fork-ui.js';
 import { withContext, textMessages, pairConv } from '../chat-thread.js';
 import { askGeneral, TALK_MODE } from '../talk.js';
 import { attachMemoryFinder } from '../memory-finder.js';
+import { attachPracticePicker } from '../practice-picker.js';
+import { practiceLabel } from '../practice-prompts.js';
+
+// 연습 칸에서 고른 값마다의 안내 글과 입력 칸 예시. 일반 대화면 ui.html 에 적힌 글을 그대로 둔다.
+const PRACTICE_HINTS = {
+  conversation: {
+    empty: '상황을 적어 대화를 시작하세요. 상대의 말에는 🔊 와 뜻이 붙고, 내가 쓴 말은 자연스럽게 고쳐 보여 줘요.',
+    input: '예: 카페에서 주문하기. 그 언어로 써도 되고 한국어나 로마자로 써도 돼요',
+  },
+  correction: {
+    empty: '고칠 글을 보내면 고친 글, 고친 곳과 이유를 나눠 보여 줘요.',
+    input: '고칠 글을 적어 주세요. 한국어로 쓰고 옮겨 달라고 해도 돼요',
+  },
+};
+let defaultHints = null; // ui.html 에 적힌 일반 대화 안내 글
 
 // { id, at, title, mode: 'general', history: [{ q, a, at, meta, sources? }], messages: API 에 보낼 대화,
 //   choice: 마지막으로 고른 { model, effort }, fork 로 만들었으면 forkOf 와 summary }
@@ -25,17 +40,26 @@ let picker = null;
 let idleTouched = false; // 대화가 없을 때 사용자가 칸을 바꿨는지. 바꿨으면 설정이 바뀌어도 덮어쓰지 않는다.
 let onOpenChatCallback = () => {};
 let itemActions = null; // 입력 영역의 즐겨찾기·보관·삭제 버튼 (item-actions.js)
+let practicePicker = null; // 일반 대화·회화 연습·작문 첨삭 칸 (practice-picker.js)
 
 function renderChrome() {
   $('#g-empty').hidden = !!chat;
   $('#g-new').hidden = !chat;
+  practicePicker?.lock(!!chat);
   itemActions?.refresh();
+}
+
+function showPracticeHints(practice) {
+  const hints = PRACTICE_HINTS[practice?.kind] ?? defaultHints;
+  $('#g-empty').textContent = hints.empty;
+  $('#g-input').placeholder = hints.input;
 }
 
 function clearChat() {
   chat = null;
   idleTouched = false;
   picker.set(defaultChoice());
+  practicePicker.reset();
   $('#g-log').replaceChildren();
   $('#g-input').value = '';
   renderChrome();
@@ -62,7 +86,12 @@ async function send(event) {
   const input = $('#g-input');
   const text = input.value.trim();
   if (!text) return;
-  chat ??= { id: newId(), at: Date.now(), title: text.slice(0, 60), mode: TALK_MODE, category: '', history: [], messages: [] };
+  if (!chat) {
+    // 연습 대화는 제목 앞에 종류와 언어를 붙이고, 그 값을 대화에 둔다.
+    const practice = practicePicker.get();
+    const title = (practice ? `${practiceLabel(practice)}: ${text}` : text).slice(0, 60);
+    chat = { id: newId(), at: Date.now(), title, mode: TALK_MODE, category: '', history: [], messages: [], ...(practice && { practice }) };
+  }
   // 질문에 링크가 있으면 체크하지 않았어도 그 페이지를 열 수 있게 웹 도구를 넣는다 (묻기와 같다).
   const webSearch = $('#g-web').checked || hasLink(text);
   const choice = picker.get();
@@ -83,7 +112,7 @@ async function send(event) {
 
   try {
     const { message, text: answer } = await streamInto(body, (onText) =>
-      askGeneral({ messages: chat.messages, webSearch, choice, onText }),
+      askGeneral({ messages: chat.messages, webSearch, choice, onText, practice: chat.practice }),
     );
     chat.messages.push({ role: 'assistant', content: message.content });
     const sources = mergeSources(release.sources, collectSources(message.content));
@@ -107,6 +136,7 @@ async function send(event) {
 export function resumeTalk(saved) {
   chat = { ...saved, history: [...saved.history], messages: textMessages(saved) };
   picker.set(resolveChoice(saved.choice, saved.history));
+  practicePicker.set(saved.practice ?? null);
   const log = $('#g-log');
   log.replaceChildren();
   const origin = forkOriginLine(saved, onOpenChatCallback);
@@ -145,6 +175,8 @@ export function initTalkView({ onOpenChat }) {
   onModelHintUpdate(() => {
     if (!chat && !idleTouched) picker.set(defaultChoice());
   });
+  defaultHints = { empty: $('#g-empty').textContent, input: $('#g-input').placeholder };
+  practicePicker = attachPracticePicker($('#g-practice'), showPracticeHints);
   $('#g-web').checked = remember('talkWebSearch') === true;
   $('#g-web').addEventListener('change', () => remember('talkWebSearch', $('#g-web').checked));
   $('#g-form').addEventListener('submit', send);

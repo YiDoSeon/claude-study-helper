@@ -30,6 +30,9 @@ export function buildForkChat(origin, index, { id, now = Date.now(), single = fa
   if (origin.topic) chat.topic = origin.topic;
   if (origin.context) chat.context = origin.context;
   if (origin.choice) chat.choice = origin.choice;
+  // 회화 연습·작문 첨삭 (practice) 과 배우기 수업 (lesson) 은 프롬프트를 정하므로 이어 받는다.
+  if (origin.practice) chat.practice = origin.practice;
+  if (origin.lesson) chat.lesson = origin.lesson;
   const carried = summary || (single ? '' : origin.summary);
   if (carried) chat.summary = carried;
   return chat;

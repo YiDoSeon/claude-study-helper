@@ -4,6 +4,7 @@ import { streamChat } from './api.js';
 import { VISUAL_RULES, LINK_RULES } from './quiz.js';
 import { memoryPrompt } from './memory.js';
 import { SPEECH_RULES } from './language-prompts.js';
+import { practiceSystem } from './practice-prompts.js';
 
 export const TALK_MODE = 'general';
 
@@ -19,6 +20,8 @@ ${SPEECH_RULES}
 - 한국어로 답한다. 코드와 고유한 이름은 원래 글자로 둔다. Markdown 을 쓸 수 있다.`;
 
 // 메모리 (memory.js) 중 「대화」 에 넣는 항목을 프롬프트 끝에 붙인다.
-export function askGeneral({ messages, webSearch, choice, onText }) {
-  return streamChat({ system: GENERAL_SYSTEM + memoryPrompt('talk'), messages, effort: 'medium', webSearch, choice, onText });
+// practice ({ kind, lang, level }) 가 있으면 회화 연습이나 작문 첨삭 프롬프트를 쓴다 (practice-prompts.js).
+export function askGeneral({ messages, webSearch, choice, onText, practice = null }) {
+  const system = (practice ? practiceSystem(practice) : GENERAL_SYSTEM) + memoryPrompt('talk');
+  return streamChat({ system, messages, effort: 'medium', webSearch, choice, onText });
 }
