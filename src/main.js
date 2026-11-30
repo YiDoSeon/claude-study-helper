@@ -12,6 +12,8 @@ import { initTalkView, resumeTalk, openForkedTalk, closeTalkIfOpen } from './vie
 import { isTalk } from './talk.js';
 import { initMemoryList } from './memory-list.js';
 import { initReviewView, renderReviewView } from './views/review-view.js';
+import { initWordsView, renderWordsView } from './views/words-view.js';
+import { dueCount } from './words.js';
 import { initRecordsView, renderRecordsView, showRecordsDetail } from './views/records-view.js';
 import { initRouter, navigate } from './router.js';
 import { initSettingsView, renderSettingsView } from './views/settings-view.js';
@@ -22,6 +24,7 @@ const RENDERERS = {
   quiz: () => {},
   ask: () => {},
   talk: () => {},
+  words: renderWordsView,
   review: renderReviewView,
   records: renderRecordsView,
   settings: renderSettingsView,
@@ -43,6 +46,14 @@ function showView(name) {
 function updateReviewBadge() {
   const count = renderReviewView();
   const badge = $('#review-badge');
+  badge.textContent = count;
+  badge.hidden = count === 0;
+}
+
+// 「단어」 탭의 배지: 모든 언어에서 오늘 외울 차례인 단어 수.
+function updateWordsBadge() {
+  const count = dueCount();
+  const badge = $('#words-badge');
   badge.textContent = count;
   badge.hidden = count === 0;
 }
@@ -95,6 +106,7 @@ async function init() {
       startLesson(lesson);
     },
   });
+  initWordsView();
   initReviewView({
     onStart: (item, opts) => {
       goTo('quiz');
@@ -155,13 +167,15 @@ async function init() {
   });
   onChange(() => {
     updateReviewBadge();
+    updateWordsBadge();
     updateUsageStatus();
-    if (activeView === 'review' || activeView === 'records') RENDERERS[activeView]();
+    if (activeView === 'review' || activeView === 'records' || activeView === 'words') RENDERERS[activeView]();
   });
 
   updateKeyNotice();
   updateLocalNotice();
   updateReviewBadge();
+  updateWordsBadge();
   // 새로 고침이면 보던 화면과 스크롤 위치로 돌아간다.
   const start = initRouter({ onApply: applyState, initial: { view: hasAnthropicKey() ? 'quiz' : 'settings' } });
   applyState(start);

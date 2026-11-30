@@ -1,0 +1,118 @@
+// 「단어」 화면의 단어 퀴즈: 단어장 낱말로 뜻 고르기, 낱말 고르기, 듣고 고르기를 앱이 직접 낸다 (API 를 부르지 않는다).
+// 틀린 낱말은 처음 단계로 돌려 다시 외울 차례로 둔다. 맞혀도 단계는 올리지 않는다 (단계는 카드에서만 오른다).
+import { h } from './dom.js';
+import { canSpeak, speak, speakButton } from './speech.js';
+import { markForgot } from './words.js';
+import { get } from './store.js';
+
+export const QUIZ_SIZE = 10;
+export const MIN_WORDS = 4;
+
+const shuffle = (items) => {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+};
+
+// 문제 하나: kind 는 meaning (낱말 → 뜻), word (뜻 → 낱말), listen (소리 → 낱말).
+// 보기는 정답과 다른 낱말 셋이다. 보기 글이 같은 낱말은 빼서 정답이 둘이 되지 않게 한다.
+export function makeQuestion(word, pool, kind) {
+  const label = (w) => (kind === 'meaning' ? w.meaning : w.word);
+  const others = shuffle(pool.filter((w) => w.id !== word.id && label(w) !== label(word)));
+  const seen = new Set([label(word)]);
+  const wrong = [];
+  for (const w of others) {
+    if (seen.has(label(w))) continue;
+    seen.add(label(w));
+    wrong.push(w);
+    if (wrong.length === 3) break;
+  }
+  const choices = shuffle([word, ...wrong]);
+  return { kind, word, choices: choices.map(label), answerIndex: choices.indexOf(word) };
+}
+
+// 이번 퀴즈의 문제들. 다시 볼 때가 된 낱말과 단계가 낮은 낱말을 먼저 낸다.
+export function buildQuiz(words, now = Date.now()) {
+  const order = [...words].sort((a, b) => Number(b.due <= now) - Number(a.due <= now) || a.step - b.step);
+  const picked = shuffle(order.slice(0, QUIZ_SIZE));
+  const kinds = canSpeak() ? ['meaning', 'word', 'listen'] : ['meaning', 'word'];
+  return picked.map((w, i) => makeQuestion(w, words, kinds[i % kinds.length]));
+}
+
+const PROMPTS = {
+  meaning: '이 낱말의 뜻은?',
+  word: '이 뜻의 낱말은?',
+  listen: '들리는 낱말은?',
+};
+
+// container 에 문제를 하나씩 그린다. onDone({ right, total }) 은 다 풀거나 그만둘 때 부른다.
+export function runQuiz(container, questions, { onDone }) {
+  let index = 0;
+  let right = 0;
+
+  function finish() {
+    container.replaceChildren(
+      h('p', {}, `${questions.length}문제 중 ${right}개 맞혔어요.${right < index ? ' 틀린 낱말은 다시 외울 차례로 돌렸어요.' : ''}`),
+      h('div', { class: 'actions' }, h('button', { type: 'button', class: 'primary', onclick: () => onDone({ right, total: index }) }, '닫기')),
+    );
+  }
+
+  function show() {
+    const q = questions[index];
+    if (!q) {
+      finish();
+      return;
+    }
+    const { word } = q;
+    let stem;
+    if (q.kind === 'meaning') stem = h('div', { class: 'word-front' }, h('span', { class: 'word-text', lang: word.lang }, word.word), canSpeak() ? speakButton(word.word, word.lang) : '');
+    else if (q.kind === 'word') stem = h('div', { class: 'word-front' }, h('span', { class: 'word-meaning-stem' }, word.meaning));
+    else stem = h('div', { class: 'word-front' }, h('button', { type: 'button', class: 'word-listen', onclick: () => speak(word.word, word.lang) }, '🔊 다시 듣기'));
+
+    const result = h('div', { class: 'word-quiz-result' });
+    const buttons = q.choices.map((text, i) =>
+      h('button', {
+        type: 'button',
+        class: 'choice',
+        'data-index': i,
+        lang: q.kind === 'meaning' ? null : word.lang,
+        onclick: () => answer(i),
+      }, `${i + 1}. ${text}`),
+    );
+    function answer(i) {
+      const ok = i === q.answerIndex;
+      if (ok) right += 1;
+      else markForgot(get('words', word.id) ?? word);
+      for (const b of buttons) {
+        const n = Number(b.dataset.index);
+        b.disabled = true;
+        b.classList.toggle('right', n === q.answerIndex);
+        b.classList.toggle('wrong', n === i && !ok);
+      }
+      index += 1;
+      result.replaceChildren(
+        h('p', { class: ok ? 'verdict correct' : 'verdict wrong' }, ok ? '정답' : '오답'),
+        h('p', {}, h('span', { lang: word.lang }, word.word), word.reading ? ` (${word.reading})` : '', ` : ${word.meaning}`, canSpeak() ? speakButton(word.word, word.lang) : ''),
+        h('div', { class: 'actions' }, h('button', { type: 'button', class: 'primary', onclick: show }, index < questions.length ? '다음' : '결과 보기')),
+      );
+    }
+    container.replaceChildren(
+      h(
+        'div',
+        { class: 'word-session-head' },
+        h('span', { class: 'muted small' }, `${index + 1} / ${questions.length}`),
+        h('button', { type: 'button', class: 'link', onclick: finish }, '그만하기'),
+      ),
+      h('p', { class: 'word-quiz-prompt' }, PROMPTS[q.kind]),
+      stem,
+      h('div', { class: 'choices' }, ...buttons),
+      result,
+    );
+    if (q.kind === 'listen') speak(word.word, word.lang);
+  }
+
+  show();
+}

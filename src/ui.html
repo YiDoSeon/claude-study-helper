@@ -149,6 +149,35 @@
     </div>
   </section>
 
+  <section id="view-words" class="view" hidden>
+    <div class="card">
+      <label>언어 <select id="w-lang"></select></label>
+      <p id="w-summary"></p>
+      <div class="actions">
+        <button type="button" id="w-cards" class="primary">카드로 외우기</button>
+        <button type="button" id="w-quiz">단어 퀴즈</button>
+      </div>
+      <p id="w-note" class="muted small" hidden></p>
+    </div>
+    <div id="w-session" class="card word-session" hidden></div>
+    <form id="w-fetch" class="card">
+      <h3>주제별 단어 받기</h3>
+      <div class="row">
+        <label>주제 <select id="w-topic"></select></label>
+        <label>수준 <select id="w-level"></select></label>
+      </div>
+      <label id="w-topic-custom-field" hidden>주제 직접 쓰기 <input id="w-topic-custom" placeholder="예: 카페 주문, 게임 용어" autocomplete="off"></label>
+      <button type="submit" id="w-fetch-btn">단어 10개 받기</button>
+      <p id="w-fetch-status" class="status" hidden></p>
+    </form>
+    <div class="card">
+      <h3 id="w-list-title">단어장</h3>
+      <p id="w-empty" class="muted small">아직 단어가 없어요. 위에서 주제별로 받거나, 배우기 수업·회화 연습 답 아래의 「단어장에 넣기」 로 모을 수 있어요.</p>
+      <ul id="w-list" class="list word-list"></ul>
+      <button type="button" id="w-more" class="more" hidden>더 보기</button>
+    </div>
+  </section>
+
   <section id="view-review" class="view" hidden>
     <div class="card">
       <p id="r-summary"></p>
@@ -280,6 +309,7 @@
   <button type="button" data-view="quiz">풀기</button>
   <button type="button" data-view="ask">묻기</button>
   <button type="button" data-view="talk">대화</button>
+  <button type="button" data-view="words">단어 <span id="words-badge" class="count" hidden></span></button>
   <button type="button" data-view="review">복습 <span id="review-badge" class="count" hidden></span></button>
   <button type="button" data-view="records">기록</button>
   <button type="button" data-view="settings">설정</button>

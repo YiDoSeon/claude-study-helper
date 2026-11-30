@@ -20,6 +20,11 @@ import { withContext, textMessages, pairConv } from '../chat-thread.js';
 import { attachMemoryFinder } from '../memory-finder.js';
 import { attachChatQuizOptions } from '../chat-quiz-options.js';
 import { lessonChat, lessonRequest } from '../lesson.js';
+import { appendWordCollect } from '../word-collect.js';
+import { languageOf } from '../language.js';
+
+// 대화의 언어 (수업이면 수업 언어, 아니면 분야의 언어). 외국어면 답 아래에 「단어장에 넣기」 를 붙인다.
+const chatLang = (c) => c.lesson?.lang ?? languageOf(c.topic ?? { path: [c.category] });
 
 const FREE_CATEGORY = '자유 질문';
 
@@ -133,6 +138,7 @@ async function send(event) {
     const { messages, ...saved } = chat;
     put('chats', saved);
     appendPairActions(body, pairConv(chat), pair);
+    appendWordCollect(body, { lang: chatLang(chat), text: answer, source: chat.title });
   } catch (err) {
     chat.messages.pop();
     showBubbleError(body, describeError(err));
@@ -176,6 +182,7 @@ export function resumeChat(saved) {
     appendSources(body, t.sources);
     appendMeta(body, t.meta);
     appendPairActions(body, pairConv(saved), t);
+    appendWordCollect(body, { lang: chatLang(saved), text: t.a, source: saved.title });
   }
   renderChrome();
 }

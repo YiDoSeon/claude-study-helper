@@ -176,6 +176,25 @@ pre {
 .learn-row select { flex: 1 1 0; min-width: 0; margin: 0; }
 .learn-box p.learn-goal { margin: 8px 0 0; }
 
+/* 「단어」 화면 (words-view.js, word-cards.js, word-quiz.js). */
+.word-session-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.word-card { text-align: center; }
+.word-front { display: flex; justify-content: center; align-items: center; gap: 6px; margin: 12px 0; }
+.word-text { font-size: 2rem; font-weight: 700; overflow-wrap: anywhere; }
+.word-meaning-stem { font-size: 1.3rem; font-weight: 600; }
+.word-back { margin: 8px 0; }
+.word-reading { margin: 4px 0; color: var(--muted); }
+.word-meaning { margin: 4px 0; font-size: 1.15rem; font-weight: 600; }
+.word-example { text-align: left; margin-top: 8px; }
+.word-reveal { width: 100%; }
+.word-decide { justify-content: center; }
+.word-decide button { flex: 1 1 0; }
+.word-quiz-prompt { margin: 0; text-align: center; color: var(--muted); }
+.word-row { display: grid; gap: 2px; }
+.word-row-main strong { font-size: 1.1rem; }
+.word-collect { margin-top: 6px; }
+.word-collect-btn { min-height: 34px; padding: 4px 10px; font-size: 0.9rem; }
+
 /* 「대화」 화면의 연습 칸 (practice-picker.js). .chat-choice 의 select 모양을 따른다. */
 .practice-row select[hidden] { display: none; }
 
@@ -438,7 +457,7 @@ th, td { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: l
   bottom: 0;
   z-index: 2;
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(7, 1fr);
   background: var(--surface);
   border-top: 1px solid var(--border);
   padding-bottom: env(safe-area-inset-bottom);

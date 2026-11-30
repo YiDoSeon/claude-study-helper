@@ -19,6 +19,7 @@ import { askGeneral, TALK_MODE } from '../talk.js';
 import { attachMemoryFinder } from '../memory-finder.js';
 import { attachPracticePicker } from '../practice-picker.js';
 import { practiceLabel } from '../practice-prompts.js';
+import { appendWordCollect } from '../word-collect.js';
 
 // 연습 칸에서 고른 값마다의 안내 글과 입력 칸 예시. 일반 대화면 ui.html 에 적힌 글을 그대로 둔다.
 const PRACTICE_HINTS = {
@@ -123,6 +124,7 @@ async function send(event) {
     chat.choice = choice;
     saveChat();
     appendPairActions(body, pairConv(chat), pair);
+    appendWordCollect(body, { lang: chat.practice?.lang, text: answer, source: chat.title });
   } catch (err) {
     chat.messages.pop();
     showBubbleError(body, describeError(err));
@@ -149,6 +151,7 @@ export function resumeTalk(saved) {
     appendSources(body, t.sources);
     appendMeta(body, t.meta);
     appendPairActions(body, pairConv(saved), t);
+    appendWordCollect(body, { lang: saved.practice?.lang, text: t.a, source: saved.title });
   }
   renderChrome();
 }

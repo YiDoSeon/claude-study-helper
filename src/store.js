@@ -2,10 +2,11 @@
 // 모든 항목은 id 로 구분하고 updatedAt 이 더 큰 쪽이 이긴다. 단 삭제 표시 (deleted: true) 는 updatedAt 과 상관없이 이긴다.
 import { loadStoredData, saveStoredData } from './data-storage.js';
 
-export const COLLECTIONS = ['records', 'reviews', 'topics', 'chats', 'usage', 'stars', 'notes', 'archive', 'memories'];
+// words 는 단어장 (words.js) 이다.
+export const COLLECTIONS = ['records', 'reviews', 'topics', 'chats', 'usage', 'stars', 'notes', 'archive', 'memories', 'words'];
 
 function emptyData() {
-  return { version: 1, records: {}, reviews: {}, topics: {}, chats: {}, usage: {}, stars: {}, notes: {}, archive: {}, memories: {} };
+  return { version: 1, records: {}, reviews: {}, topics: {}, chats: {}, usage: {}, stars: {}, notes: {}, archive: {}, memories: {}, words: {} };
 }
 
 function normalize(raw) {
