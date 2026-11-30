@@ -30,11 +30,14 @@
 ## 빌드와 테스트
 
 1. `npm run build`
-2. Node 로직 테스트: `node <테스트 폴더>\logic-test.mjs`, `node <테스트 폴더>\md-test.mjs`
-3. 화면 흐름 테스트: `<테스트 폴더>\jsdom\` 의 `*.cjs` 를 하나씩 `node` 로 실행한다. `dist/study.html` 을 읽으므로 빌드한 뒤에 실행한다.
+2. Node 로직 테스트: `<테스트 폴더>\` 의 `*.mjs` 를 하나씩 `node` 로 실행한다.
+3. 화면 흐름 테스트: `<테스트 폴더>\jsdom\` 의 `*.cjs` 를 하나씩 `node` 로 실행한다. `dist/study.html` 을 읽으므로 빌드한 뒤에 실행한다. `fake-github.cjs` 는 테스트가 아니라 가짜 GitHub 도우미다.
 
-- 테스트 폴더는 지금 세션의 scratchpad 다: `C:\Users\doseon\AppData\Local\Temp\claude\D--Workspace-Idea\5192b59f-fdc5-4876-b8a0-bd0433fda047\scratchpad`
+- 테스트 폴더는 저장소 밖의 `D:\Workspace\Idea\study-helper-tests` 다. 커밋하지 않는다. `jsdom\` 에 jsdom 26 이 설치되어 있다.
+- 2026-11-30 까지는 테스트를 세션 scratchpad (임시 폴더) 에 두었다가 Windows 임시 폴더 정리로 지워졌다. 테스트를 임시 폴더에 두지 않는다.
 - 새 기능에는 새 jsdom 테스트 파일을 만든다. 테스트 파일은 Write 도구로 만든다.
+- 테스트는 결과를 출력만 하지 말고 `check()` 로 판정하고, 실패가 있으면 0 이 아닌 코드로 끝낸다.
+- GitHub 동기화가 걸린 테스트는 `fake-github.cjs` 와 `src/sync-layout.js` 의 `partitionData` 로 원격 파일을 만든다.
 - API 와 GitHub 는 가짜 `fetch` 로 흉내 낸다. 실제 API 를 부르지 않는다 (돈이 든다).
 - jsdom 은 레이아웃과 스크롤을 계산하지 않는다. 폭, 넘침, 위치는 확인할 수 없다고 보고한다.
 
