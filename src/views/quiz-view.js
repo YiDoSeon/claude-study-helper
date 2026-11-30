@@ -429,6 +429,7 @@ export function initQuizView({ onContinueInAsk, onLesson }) {
   const lessonPicker = attachLessonPicker($('#q-learn'), {
     select: $('#q-stage'),
     button: $('#q-learn-start'),
+    goal: $('#q-stage-goal'),
     getCategory: categoryLabel,
     onStart: onLesson,
   });

@@ -2,14 +2,18 @@
 import { fillSelect } from './dom.js';
 import { onChange } from './store.js';
 import { languageCategory, isForeign } from './language.js';
-import { stagesOf } from './curriculum.js';
+import { stagesOf, findStage } from './curriculum.js';
 import { learnedStages, nextStage } from './lesson.js';
 
-// box 안의 select 와 button 을 쓴다. getCategory() 는 풀기 화면에서 고른 분야 이름이다.
+// box 안의 select 와 button 을 쓴다. goal 에는 고른 단계에서 배우는 것을 한국어로 보인다. getCategory() 는 풀기 화면에서 고른 분야 이름이다.
 // 「배우기」 를 누르면 onStart({ category, lang, stageId }) 를 부른다. 돌려주는 refresh() 는 분야가 바뀔 때 부른다.
-export function attachLessonPicker(box, { select, button, getCategory, onStart }) {
+export function attachLessonPicker(box, { select, button, goal, getCategory, onStart }) {
   let shownLang = null;
   let userPicked = false; // 지금 언어에서 사용자가 단계를 직접 골랐는지
+
+  function showGoal() {
+    goal.textContent = findStage(shownLang, select.value)?.goal ?? '';
+  }
 
   // 사용자가 직접 고른 단계는 유지하고, 아니면 아직 배우지 않은 첫 단계를 고른다.
   function refresh() {
@@ -29,6 +33,7 @@ export function attachLessonPicker(box, { select, button, getCategory, onStart }
       selected,
     );
     shownLang = lang;
+    showGoal();
   }
 
   button.addEventListener('click', () => {
@@ -39,7 +44,10 @@ export function attachLessonPicker(box, { select, button, getCategory, onStart }
     userPicked = false;
     onStart({ category, lang, stageId: select.value });
   });
-  select.addEventListener('change', () => (userPicked = true));
+  select.addEventListener('change', () => {
+    userPicked = true;
+    showGoal();
+  });
   // 다른 기기에서 받아 오거나 수업 대화를 지우면 ✓ 가 바뀐다.
   onChange(() => {
     if (!box.hidden) refresh();
