@@ -6,7 +6,10 @@
 const RELEASE_LINK = /https?:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/releases(?:\/tag\/([^\s#?)>\]]+)|\/(latest))?(?:#release-([^\s)>\]]+))?/gi;
 const MAX_LINKS = 2; // 질문 하나에서 받아 오는 링크 수
 const LIST_COUNT = 5; // 목록 링크면 최근 릴리스 몇 개를 받을지
-const BODY_LIMIT = 12000; // 릴리스 본문 하나의 최대 글자 수
+// 릴리스 본문은 자르지 않고 전부 보낸다.
+// 예전에는 12000 자에서 잘라, 긴 릴리스 노트 (Claude Code v2.1.333, v2.1.334) 의 뒷부분을 모델이 받지 못했다 (2026-12-02).
+// 어떤 길이를 정해도 그보다 긴 노트가 나오면 같은 일이 생긴다. 남는 한도는 모델 입력 크기뿐이고,
+// 넘으면 API 가 오류를 돌려주어 화면에 오류로 보인다 (조용히 빠지지 않는다).
 const TIMEOUT_MS = 8000;
 
 // text 의 GitHub 릴리스 링크를 [{ owner, repo, tag? , latest? }] 로 돌려준다. tag 도 latest 도 없으면 목록 링크다.
@@ -45,13 +48,12 @@ async function getJson(url) {
 
 function describe(release) {
   const body = (release.body ?? '').trim();
-  const cut = body.length > BODY_LIMIT ? `${body.slice(0, BODY_LIMIT)}\n…(뒷부분 생략)` : body;
   return [
     `### ${release.name || release.tag_name} (태그 ${release.tag_name})`,
     `발행: ${release.published_at ?? '알 수 없음'}${release.prerelease ? ' · 프리릴리스' : ''}`,
     `주소: ${release.html_url}`,
     '',
-    cut || '(본문 없음)',
+    body || '(본문 없음)',
   ].join('\n');
 }
 
