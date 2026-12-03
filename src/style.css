@@ -581,3 +581,13 @@ th, td { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: l
 /* fork 배지 (fork-ui.js 의 forkBadge): 강조색의 작은 알약. */
 .fork-badge { display: inline-block; margin: 0 0 0 6px; padding: 0 7px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font-size: 0.72rem; font-weight: 700; line-height: 1.6; vertical-align: 2px; }
 .fork-origin .fork-badge { margin: 0; vertical-align: 0; }
+
+/* 「단어」 화면의 하위 탭 칸, 언어 칩, 복습 예정일 줄, 단계에 따라 흐린 낱말 (word-tabs.js, word-langs.js, views/words-*-pane.js). */
+.lang-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.lang-chip { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; color: var(--text); cursor: pointer; }
+.lang-chip.on { border-color: var(--accent); background: var(--surface); font-weight: 600; }
+.lang-chip input { display: inline-block; width: auto; margin: 0; }
+.word-due-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.word-seen { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; }
+.word-row-main strong.word-fade-1 { color: color-mix(in srgb, var(--text) 50%, var(--muted)); }
+.word-row-main strong.word-fade-2 { color: var(--muted); }

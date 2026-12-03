@@ -19,6 +19,7 @@ import { initRouter, navigate } from './router.js';
 import { initSettingsView, renderSettingsView } from './views/settings-view.js';
 import { updateModelHint } from './model-hint.js';
 import { updateLocalNotice } from './local-notice.js';
+import { installWheelGuard } from './wheel-guard.js';
 
 const RENDERERS = {
   quiz: () => {},
@@ -88,6 +89,7 @@ function backToRecordsList() {
 
 async function init() {
   initSaveNotice();
+  installWheelGuard();
   // 기록을 읽는 일은 모두 저장된 기록을 불러온 뒤에 한다.
   await initStore();
   const imported = importSetupFromHash();

@@ -19,3 +19,20 @@ export const WORD_TOPICS = [
 ];
 
 export const CUSTOM_WORD_TOPIC = '__custom__';
+
+// 받기 화면의 주제 칸 목록 (화면을 모르는 순수 함수).
+// words 는 모든 낱말, lang 은 받을 언어. 돌려주는 값: { mine, base }, 항목은 { value, label }.
+// mine: 낱말에 붙은 모든 주제 (빈 것 제외), 라벨은 「음식과 음료 (24)」 꼴로 lang 낱말 수를 붙이고 수가 많은 순.
+// base: WORD_TOPICS 중 mine 에 없는 것.
+export function topicGroups(words, lang) {
+  const counts = new Map();
+  for (const w of words) {
+    if (!w.topic) continue;
+    counts.set(w.topic, (counts.get(w.topic) ?? 0) + (w.lang === lang ? 1 : 0));
+  }
+  const mine = [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+    .map(([topic, n]) => ({ value: topic, label: `${topic} (${n})` }));
+  const base = WORD_TOPICS.filter((t) => !counts.has(t)).map((t) => ({ value: t, label: t }));
+  return { mine, base };
+}

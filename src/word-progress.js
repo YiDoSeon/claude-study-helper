@@ -52,3 +52,39 @@ export function markForgot(word, now = Date.now()) {
 export function markSeen(word, now = Date.now()) {
   return save(word, { ...progressOf(word), seenAt: now });
 }
+
+// 기기 현지 날짜의 0시 (ms).
+export function dayStart(ms) {
+  const d = new Date(ms);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+}
+
+// words 중 다시 볼 때가 된 낱말. 다시 볼 시각이 이른 순서다.
+export function dueAmong(words, now = Date.now()) {
+  return words
+    .map((w) => ({ w, due: progressOf(w).due }))
+    .filter((x) => x.due <= now)
+    .sort((a, b) => a.due - b.due)
+    .map((x) => x.w);
+}
+
+// 오늘 외울 차례인 낱말을 due 의 기기 현지 날짜로 나눈다. [{ day (그 날 0시, ms), words }] 이고 오래된 날짜가 먼저다.
+export function dueByDay(words, now = Date.now()) {
+  const groups = new Map();
+  for (const w of dueAmong(words, now)) {
+    const day = dayStart(progressOf(w).due);
+    if (!groups.has(day)) groups.set(day, []);
+    groups.get(day).push(w);
+  }
+  return [...groups.entries()].sort((a, b) => a[0] - b[0]).map(([day, list]) => ({ day, words: list }));
+}
+
+// 오늘 (현지 날짜) 본 낱말. seenAt 이 이른 순서다.
+export function seenToday(words, now = Date.now()) {
+  const today = dayStart(now);
+  return words
+    .map((w) => ({ w, seenAt: progressOf(w).seenAt }))
+    .filter((x) => x.seenAt !== null && dayStart(x.seenAt) === today)
+    .sort((a, b) => a.seenAt - b.seenAt)
+    .map((x) => x.w);
+}

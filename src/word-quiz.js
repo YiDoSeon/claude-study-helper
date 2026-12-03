@@ -3,6 +3,7 @@
 import { h } from './dom.js';
 import { canSpeak, speak, speakButton } from './speech.js';
 import { markForgot, markSeen, progressOf } from './word-progress.js';
+import { wordsOf } from './words.js';
 import { recordMistake } from './word-mistakes.js';
 
 export const QUIZ_SIZE = 10;
@@ -34,13 +35,24 @@ export function makeQuestion(word, pool, kind) {
   return { kind, word, choices: choices.map(label), choiceIds: choices.map((w) => w.id), answerIndex: choices.indexOf(word) };
 }
 
-// 이번 퀴즈의 문제들. 다시 볼 때가 된 낱말과 단계가 낮은 낱말을 먼저 낸다.
+// 문제로 낼 수 있는 낱말: 같은 언어의 낱말이 단어장에 MIN_WORDS 개 이상 있는 것.
+export function quizableWords(words) {
+  const sizes = new Map();
+  return words.filter((w) => {
+    if (!sizes.has(w.lang)) sizes.set(w.lang, wordsOf(w.lang).length);
+    return sizes.get(w.lang) >= MIN_WORDS;
+  });
+}
+
+// 이번 퀴즈의 문제들. words 는 문제로 낼 낱말의 범위, 보기는 그 낱말과 같은 언어의 단어장 전체에서 뽑는다.
+// 다시 볼 때가 된 낱말과 단계가 낮은 낱말을 먼저 낸다.
 export function buildQuiz(words, now = Date.now()) {
-  const prog = new Map(words.map((w) => [w.id, progressOf(w)]));
-  const order = [...words].sort((a, b) => Number(prog.get(b.id).due <= now) - Number(prog.get(a.id).due <= now) || prog.get(a.id).step - prog.get(b.id).step);
+  const pool = quizableWords(words);
+  const prog = new Map(pool.map((w) => [w.id, progressOf(w)]));
+  const order = [...pool].sort((a, b) => Number(prog.get(b.id).due <= now) - Number(prog.get(a.id).due <= now) || prog.get(a.id).step - prog.get(b.id).step);
   const picked = shuffle(order.slice(0, QUIZ_SIZE));
   const kinds = canSpeak() ? ['meaning', 'word', 'listen'] : ['meaning', 'word'];
-  return picked.map((w, i) => makeQuestion(w, words, kinds[i % kinds.length]));
+  return picked.map((w, i) => makeQuestion(w, wordsOf(w.lang), kinds[i % kinds.length]));
 }
 
 const PROMPTS = {
