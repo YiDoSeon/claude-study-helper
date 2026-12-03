@@ -601,7 +601,8 @@ th, td { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: l
 .word-row-main strong.word-fade-2 { color: var(--muted); }
 
 /* 「단어」 화면 2b: 단어장 탭, 단어장 머리줄, 고르기, 낱말 상세 (views/words-decks-pane.js, words-deck-head.js, words-select-bar.js, word-detail.js). */
-#w-tabs { grid-template-columns: repeat(4, 1fr); }
+#w-tabs { grid-template-columns: repeat(5, 1fr); }
+#w-tabs button { padding-left: 4px; padding-right: 4px; font-size: 0.9rem; }
 .deck-row { display: block; width: 100%; text-align: left; }
 .deck-group-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .deck-form { display: grid; gap: 8px; margin: 8px 0; }
@@ -627,3 +628,17 @@ th, td { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: l
 .review-issues { margin: 0; padding-left: 1.2em; color: var(--warn); }
 .review-changes { margin: 4px 0 0; padding-left: 1.2em; }
 .select-review-box, .detail-review-box { margin-top: 8px; }
+
+/* 「단어」 화면 6a: 헷갈림 구별, 기억 고리, 학습 기록 (views/word-contrast-*.js, word-mnemonic.js, words-studies-pane.js). */
+.contrast-cand, .study-row { padding: 6px 0; border-bottom: 1px solid var(--border, rgba(128, 128, 128, 0.3)); }
+.contrast-pick { margin-top: 8px; }
+.contrast-box, .study-body { margin-top: 8px; }
+.contrast-quiz { padding-left: 1.4em; }
+.contrast-q { margin-bottom: 12px; }
+.contrast-choice.right { background: var(--ok-bg); border-color: var(--ok); }
+.contrast-choice.wrong { background: var(--bad-bg); border-color: var(--bad); }
+.study-head { display: block; width: 100%; text-align: left; }
+.study-kind { font-weight: 600; }
+.study-body textarea, #w-detail textarea[name="mnemonic-text"] { width: 100%; }
+.word-mnemonic { margin: 6px 0; color: var(--muted); }
+#w-mnemonic .status { margin: 8px 0 0; }

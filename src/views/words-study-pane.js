@@ -1,10 +1,12 @@
-// 「단어」 화면의 「외우기」 탭: 오늘 외울 단어 수, 새 낱말 줄과 복습 예정일별 개수, 카드·퀴즈 시작, 오늘 본 낱말 다시 보기.
+// 「단어」 화면의 「외우기」 탭: 오늘 외울 단어 수, 새 낱말 줄과 복습 예정일별 개수, 카드·퀴즈 시작, 오늘 본 낱말 다시 보기, 자주 잊는 낱말의 기억 고리 만들기.
 // 오늘 외울 낱말은 하루 새 낱말 한도를 따른다 (word-daily.js).
 import { $, h } from '../dom.js';
 import { progressOf, dueByDay, seenToday, dayStart } from '../word-progress.js';
 import { todayPlan } from '../word-daily.js';
 import { wordsOfLangs } from '../word-langs.js';
 import { createLimitField } from './words-limit-field.js';
+import { describeError } from '../api.js';
+import { forgetfulWithoutMnemonic, makeAndStoreMnemonics } from './word-mnemonic.js';
 
 const PREVIEW = 20;
 
@@ -44,7 +46,39 @@ export function createStudyPane(ctx) {
     ctx.openQuiz(queue.length ? queue : all);
   }
 
+  // 자주 잊는 낱말 (lapses 3 이상) 중 기억 고리가 없는 것을 한꺼번에 만든다. 결과 글은 다시 그려도 남는다.
+  let mnemonicBusy = false;
+  let mnemonicMessage = { text: '', error: false };
+  function renderMnemonic() {
+    const targets = forgetfulWithoutMnemonic(pick());
+    const box = $('#w-mnemonic');
+    box.hidden = !targets.length && !mnemonicMessage.text && !mnemonicBusy;
+    $('#w-mnemonic-btn').hidden = !targets.length;
+    $('#w-mnemonic-btn').textContent = `자주 잊는 낱말 ${targets.length}개에 기억 고리 만들기`;
+    $('#w-mnemonic-btn').disabled = mnemonicBusy;
+    $('#w-mnemonic-status').textContent = mnemonicMessage.text;
+    $('#w-mnemonic-status').classList.toggle('error', mnemonicMessage.error);
+    $('#w-mnemonic-status').hidden = !mnemonicMessage.text;
+  }
+  async function makeMnemonicsNow() {
+    const targets = forgetfulWithoutMnemonic(pick());
+    if (!targets.length || mnemonicBusy) return;
+    mnemonicBusy = true;
+    mnemonicMessage = { text: '기억 고리를 만드는 중…', error: false };
+    renderMnemonic();
+    try {
+      const made = await makeAndStoreMnemonics(targets);
+      mnemonicMessage = { text: `${made}개에 기억 고리를 만들었어요.`, error: false };
+    } catch (err) {
+      mnemonicMessage = { text: describeError(err), error: true };
+    } finally {
+      mnemonicBusy = false;
+    }
+    renderMnemonic();
+  }
+
   function render() {
+    renderMnemonic();
     const now = Date.now();
     const all = pick();
     const plan = todayPlan(all, now);
@@ -80,6 +114,7 @@ export function createStudyPane(ctx) {
 
   $('#w-cards').addEventListener('click', startCards);
   $('#w-quiz').addEventListener('click', startQuiz);
+  $('#w-mnemonic-btn').addEventListener('click', makeMnemonicsNow);
   const limitField = createLimitField({ onChange: ctx.onLimitChange });
   return {
     render() {

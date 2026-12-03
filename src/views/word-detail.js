@@ -13,6 +13,10 @@ import { matchesRule } from '../word-rule-decks.js';
 import { createWordEditForm } from './word-edit-form.js';
 import { createMistakeNote } from './word-mistake-note.js';
 import { renderReviewResults, startStoredReview } from './word-review-row.js';
+import { contrastSection, resetContrast } from './word-contrast-panel.js';
+import { mnemonicSection, resetMnemonic } from './word-mnemonic.js';
+import { studyRowNode } from './words-studies-pane.js';
+import { studiesOf } from '../word-studies.js';
 
 const KIND_LABEL = { meaning: '뜻 고르기', word: '낱말 고르기', listen: '듣고 고르기' };
 const day = (ms) => formatDate(ms).split(' ')[0];
@@ -100,6 +104,14 @@ function mistakeSection(word) {
   return [...nodes, h('ul', { class: 'list detail-mistakes' }, ...items.map(li))];
 }
 
+// 「이 낱말이 나온 기록」: 이 낱말이 든 AI 결과 기록. 줄을 누르면 그 자리에서 펼친다.
+function studySection(word) {
+  const items = studiesOf(word.id);
+  const nodes = [h('h4', {}, '이 낱말이 나온 기록')];
+  if (!items.length) return [...nodes, h('p', { class: 'muted small detail-no-studies' }, '아직 기록이 없어요.')];
+  return [...nodes, h('ul', { class: 'list detail-studies' }, ...items.map((s) => studyRowNode(s, render, 'detail')))];
+}
+
 function actions(word) {
   const edit = h('button', { type: 'button', class: 'detail-edit' }, '고치기');
   edit.addEventListener('click', () => {
@@ -152,12 +164,15 @@ function render() {
   }
   body.replaceChildren(
     wordFront(word),
-    wordBack(word),
+    wordBack(word, { mnemonic: false }),
     h('p', { class: 'muted small detail-info' }, `주제: ${word.topic || '없음'} · 출처: ${word.source || '없음'} · 넣은 날: ${day(word.at)} · 언어: ${lang} · 검수: ${word.checkedAt ? day(word.checkedAt) : '안 함'}`),
     h('p', { class: 'detail-progress' }, progressLine(word)),
     reviewSection(),
     ...deckSection(word),
     ...mistakeSection(word),
+    ...contrastSection(word, render),
+    ...mnemonicSection(word, render),
+    ...studySection(word),
     actions(word),
   );
 }
@@ -166,6 +181,8 @@ function closeDetail() {
   openedId = null;
   editing = false;
   review = null;
+  resetContrast();
+  resetMnemonic();
   noting.clear();
   noteSaved.clear();
   $('#w-detail').hidden = true;
@@ -182,6 +199,8 @@ export function showWordDetail(target) {
   if (openedId !== target.id) {
     editing = false;
     review = null;
+    resetContrast();
+    resetMnemonic();
     noting.clear();
     noteSaved.clear();
   }

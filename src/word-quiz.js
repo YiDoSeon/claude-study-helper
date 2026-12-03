@@ -8,6 +8,7 @@ import { markKnown, markQuizWrong, markSeen, progressOf } from './word-progress.
 import { wordsOf } from './words.js';
 import { recordMistake } from './word-mistakes.js';
 import { decksOfWord, wordIdsInDeck } from './word-decks.js';
+import { partnersOf } from './word-confusions.js';
 import { createMistakeNote } from './views/word-mistake-note.js';
 
 export const QUIZ_SIZE = 10;
@@ -33,21 +34,23 @@ function confusedIds(word) {
 }
 
 function orderedOthers(word, candidates) {
+  const partners = new Set(partnersOf(word.id));
   const confused = confusedIds(word);
   const mates = new Set(decksOfWord(word.id).flatMap((id) => wordIdsInDeck(id)));
-  const groups = [[], [], [], []];
+  const groups = [[], [], [], [], []];
   for (const w of candidates) {
-    if (confused.has(w.id)) groups[0].push(w);
-    else if (word.topic && w.topic === word.topic) groups[1].push(w);
-    else if (mates.has(w.id)) groups[2].push(w);
-    else groups[3].push(w);
+    if (partners.has(w.id)) groups[0].push(w);
+    else if (confused.has(w.id)) groups[1].push(w);
+    else if (word.topic && w.topic === word.topic) groups[2].push(w);
+    else if (mates.has(w.id)) groups[3].push(w);
+    else groups[4].push(w);
   }
   return groups.flatMap(shuffle);
 }
 
 // 문제 하나: kind 는 meaning (낱말 → 뜻), word (뜻 → 낱말), listen (소리 → 낱말).
 // 보기는 정답과 다른 낱말 셋이다. 보기 글이 같은 낱말은 빼서 정답이 둘이 되지 않게 한다.
-// pool 의 낱말 중 (가) 헷갈린 짝, (나) 같은 주제, (다) 같은 단어장, (라) 나머지 순서로 먼저 뽑는다. 무리 안에서는 섞는다.
+// pool 의 낱말 중 (가) 등록된 헷갈림 짝, (나) 오답 기록의 헷갈린 짝, (다) 같은 주제, (라) 같은 단어장, (마) 나머지 순서로 먼저 뽑는다. 무리 안에서는 섞는다.
 export function makeQuestion(word, pool, kind) {
   const label = (w) => (kind === 'meaning' ? w.meaning : w.word);
   const others = orderedOthers(word, pool.filter((w) => w.id !== word.id && label(w) !== label(word)));

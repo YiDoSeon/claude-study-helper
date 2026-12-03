@@ -156,6 +156,7 @@
       <button type="button" role="tab" data-tab="list">목록</button>
       <button type="button" role="tab" data-tab="decks">단어장</button>
       <button type="button" role="tab" data-tab="fetch">받기</button>
+      <button type="button" role="tab" data-tab="studies">학습 기록</button>
     </div>
     <div class="card">
       <div id="w-langs" class="lang-chips" role="group" aria-label="언어"></div>
@@ -175,6 +176,10 @@
             <button type="button" id="w-cards" class="primary">카드로 외우기</button>
             <button type="button" id="w-quiz">단어 퀴즈</button>
           </div>
+        </div>
+        <div id="w-mnemonic" class="card" hidden>
+          <button type="button" id="w-mnemonic-btn"></button>
+          <p id="w-mnemonic-status" class="status small" hidden></p>
         </div>
         <div class="card word-limit">
           <div class="word-limit-row">
@@ -203,6 +208,7 @@
         </div>
       </div>
       <div id="w-decks" data-pane="decks" hidden></div>
+      <div id="w-studies" data-pane="studies" hidden></div>
       <div data-pane="fetch" hidden>
         <form id="w-fetch" class="card">
           <h3>주제별 단어 받기</h3>

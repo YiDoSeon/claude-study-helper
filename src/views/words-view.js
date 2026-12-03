@@ -1,4 +1,4 @@
-// 「단어」 화면 연결: 하위 탭 (외우기·목록·단어장·받기), 언어 칸, 카드·퀴즈 칸, 낱말 상세를 잇는다. 탭마다의 화면은 words-*-pane.js 에 있다.
+// 「단어」 화면 연결: 하위 탭 (외우기·목록·단어장·받기·학습 기록), 언어 칸, 카드·퀴즈 칸, 낱말 상세를 잇는다. 탭마다의 화면은 words-*-pane.js 에 있다.
 import { $ } from '../dom.js';
 import { initWordTabs, currentWordTab, selectWordTab } from '../word-tabs.js';
 import { syncRuleDecks } from '../word-rule-decks.js';
@@ -10,6 +10,7 @@ import { runQuiz, buildQuiz, quizableWords, MIN_WORDS } from '../word-quiz.js';
 import { createStudyPane } from './words-study-pane.js';
 import { createListPane } from './words-list-pane.js';
 import { createFetchPane } from './words-fetch-pane.js';
+import { createStudiesPane } from './words-studies-pane.js';
 
 let sessionOpen = false; // 카드나 퀴즈를 하는 중이면 화면을 다시 그려도 세션은 그대로 둔다.
 let chips = null;
@@ -93,6 +94,7 @@ export function initWordsView({ onOpenWord, onBack, onLimitChange = () => {} }) 
       },
     }),
     fetch: createFetchPane({ firstLang: () => chips.get()[0], onAdded: renderWordsView }),
+    studies: createStudiesPane({ langs: ctx.langs }),
   };
   initWordTabs(renderWordsView);
   renderWordsView();

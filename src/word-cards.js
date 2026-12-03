@@ -5,6 +5,7 @@ import { h } from './dom.js';
 import { renderMarkdown } from './markdown.js';
 import { canSpeak, speakButton } from './speech.js';
 import { markKnown, markForgot, progressOf } from './word-progress.js';
+import { latestMnemonic } from './word-studies.js';
 
 export const isReverseStep = (step) => step >= 2 && step % 2 === 0;
 
@@ -24,8 +25,14 @@ export function wordFront(word) {
 // 헷갈리는 말 줄 (국어 낱말, 값이 있을 때만).
 const confusableLine = (word) => (word.confusable ? h('p', { class: 'word-confusable' }, `헷갈리는 말: ${word.confusable}`) : '');
 
+// 기억 고리 줄 (가장 최근 기록이 있을 때만). 일반 글로 넣는다. 낱말 상세는 따로 칸이 있어 mnemonic: false 로 뺀다.
+function mnemonicLine(word) {
+  const latest = latestMnemonic(word.id);
+  return latest ? h('p', { class: 'word-mnemonic' }, `기억 고리: ${latest.result.text}`) : '';
+}
+
 // 국어 낱말은 reading 칸에 한자가 들어 있고 exampleMeaning 이 빈 글이라 같은 코드로 그려진다.
-export function wordBack(word) {
+export function wordBack(word, { mnemonic = true } = {}) {
   return h(
     'div',
     { class: 'word-back' },
@@ -33,6 +40,7 @@ export function wordBack(word) {
     h('p', { class: 'word-meaning' }, word.meaning),
     exampleBlock(word),
     confusableLine(word),
+    mnemonic ? mnemonicLine(word) : '',
   );
 }
 
@@ -43,7 +51,7 @@ function reverseFront(word) {
 
 // 뒤 방향 카드의 뒷면: 낱말·🔊·읽는 법·예문.
 function reverseBack(word) {
-  return h('div', { class: 'word-back' }, wordFront(word), word.reading ? h('p', { class: 'word-reading' }, word.reading) : '', exampleBlock(word), confusableLine(word));
+  return h('div', { class: 'word-back' }, wordFront(word), word.reading ? h('p', { class: 'word-reading' }, word.reading) : '', exampleBlock(word), confusableLine(word), mnemonicLine(word));
 }
 
 // container 에 카드를 하나씩 그린다. words 는 이번에 볼 낱말이다. onDone({ known, forgot }) 은 다 보거나 그만둘 때 부른다.

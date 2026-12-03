@@ -25,6 +25,7 @@ export function createDecksPane(ctx) {
     { name: 'rule-kind', 'aria-label': '조건 종류' },
     h('option', { value: 'mistakes' }, '최근 N일에 M번 이상 틀린 낱말'),
     h('option', { value: 'commented' }, '메모를 남긴 낱말'),
+    h('option', { value: 'confused' }, '헷갈림 짝이 있는 낱말'),
   );
   const days = h('input', { type: 'number', name: 'rule-days', min: '1', step: '1', value: String(DEFAULT_DAYS), 'aria-label': '기간 (일)' });
   const count = h('input', { type: 'number', name: 'rule-count', min: '1', step: '1', value: String(DEFAULT_COUNT), 'aria-label': '틀린 횟수' });
@@ -32,7 +33,7 @@ export function createDecksPane(ctx) {
   const ruleMsg = h('span', { class: 'status error', hidden: true });
   const sentence = h('div', { class: 'deck-rule-sentence' }, '최근 ', days, '일에 ', count, '번 이상 틀린 낱말');
   kind.addEventListener('change', () => {
-    sentence.hidden = kind.value === 'commented';
+    sentence.hidden = kind.value !== 'mistakes';
   });
   const ruleForm = h(
     'div',
@@ -82,13 +83,13 @@ export function createDecksPane(ctx) {
     if (e.key === 'Enter') createManual();
   });
   ruleForm.querySelector('.deck-create').addEventListener('click', () => {
-    const commented = kind.value === 'commented';
-    if (!commented && (!isPositiveInt(days.value) || !isPositiveInt(count.value))) {
+    const counted = kind.value === 'mistakes';
+    if (counted && (!isPositiveInt(days.value) || !isPositiveInt(count.value))) {
       ruleMsg.textContent = '기간과 횟수는 1 이상의 정수로 쓰세요.';
       ruleMsg.hidden = false;
       return;
     }
-    const rule = commented ? { type: 'commented' } : { type: 'mistakes', days: Number(days.value), count: Number(count.value) };
+    const rule = counted ? { type: 'mistakes', days: Number(days.value), count: Number(count.value) } : { type: kind.value };
     createRuleDeck(ruleName.value.trim() || ruleSentence(rule), rule);
     ruleName.value = '';
     kind.value = 'mistakes';
