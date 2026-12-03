@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { callJson } from './api.js';
 import { LANGUAGE_NAMES, fieldRules } from './word-prompts.js';
+import { KO_REVIEW_SYSTEM } from './word-prompts-ko.js';
 
 const BATCH = 20; // 한 요청에 보내는 카드 수
 
@@ -16,12 +17,15 @@ const ReviewSchema = z.object({
         meaning: z.string(),
         example: z.string(),
         example_meaning: z.string(),
+        confusable: z.string(),
       }),
     }),
   ),
 });
 
-const systemPrompt = (name) => `너는 ${name} 단어 카드 검수자다. 학습자는 한국어를 쓰는 성인이다. 받은 카드마다 틀린 곳이 있는지 살피고, 고친 카드를 돌려준다.
+const systemPrompt = (lang) => (lang === 'ko' ? KO_REVIEW_SYSTEM : foreignPrompt(lang));
+
+const foreignPrompt = (lang) => `너는 ${LANGUAGE_NAMES[lang]} 단어 카드 검수자다. 학습자는 한국어를 쓰는 성인이다. 받은 카드마다 틀린 곳이 있는지 살피고, 고친 카드를 돌려준다.
 
 살필 것:
 - 뜻이 맞는지. 한국어로 쓰고, 자주 쓰는 뜻부터 있는지.
@@ -36,12 +40,12 @@ const systemPrompt = (name) => `너는 ${name} 단어 카드 검수자다. 학�
 - issues: 고칠 곳마다 한국어 짧은 문장 하나. 문제가 없으면 빈 배열.
 - fix: 고친 카드 전체. 고칠 것이 없으면 받은 값을 그대로 쓴다. 문제가 없는데 표현만 다듬지 않는다.
 
-${fieldRules(name)}`;
+${fieldRules(lang)}`;
 
-// items: [{ word, reading, meaning, example, example_meaning }]. 돌려주는 값: items 와 같은 순서의 [{ index, issues, fix }].
+// items: [{ word, reading, meaning, example, example_meaning, confusable }]. 돌려주는 값: items 와 같은 순서의 [{ index, issues, fix }].
 // 20개씩 나눠 요청하고, 결과가 빠진 카드는 문제로 친다.
 export async function reviewWords({ lang, items, choice }) {
-  const system = systemPrompt(LANGUAGE_NAMES[lang]);
+  const system = systemPrompt(lang);
   const out = new Array(items.length);
   const jobs = [];
   for (let start = 0; start < items.length; start += BATCH) {

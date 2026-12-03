@@ -1,7 +1,8 @@
 // 단어장: 외국어 낱말 내용 (store 의 words 컬렉션) 과 넣기·지우기. 진도는 word-progress.js, 단어장 소속은 word-decks.js. 화면을 모르는 함수만 둔다.
-// 낱말 항목: { id, lang, word, reading, meaning, example, exampleMeaning, topic, source, at, batchId, checkedAt? }
+// 낱말 항목: { id, lang, word, reading, meaning, example, exampleMeaning, topic, confusable?, source, at, batchId, checkedAt? }
 //   source: 넣은 곳 ('주제: 음식' 같은 짧은 글). batchId: addWords 한 번에 넣은 낱말이 나눠 갖는 값.
 //   checkedAt: AI 검수를 마친 시각 (word-review.js). 없으면 검수 안 한 낱말.
+//   confusable: 헷갈리는 말과 구별 (국어 낱말, 외국어는 빈 글). 옛 항목에는 없을 수 있다.
 //   옛 항목에는 batchId, step, due 가 없을 수 있다 (batchOf, progressOf 가 대신한다).
 import { list, put, remove, newId } from './store.js';
 
@@ -43,6 +44,7 @@ export function addWords(lang, items, { topic = '', source = '', force = false }
       example: item.example ?? '',
       exampleMeaning: item.example_meaning ?? item.exampleMeaning ?? '',
       topic: item.topic || topic,
+      confusable: item.confusable ?? '',
       source,
       at: now,
       batchId,

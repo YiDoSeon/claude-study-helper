@@ -40,6 +40,7 @@ function wordRow(w, { deck, outOfRule, selecting, picked }) {
       out ? h('span', { class: 'word-out' }, '조건 벗어남') : '',
     ),
     h('div', {}, w.meaning),
+    w.confusable ? h('div', { class: 'muted small' }, `헷갈리는 말: ${w.confusable}`) : '',
     h('div', { class: 'muted small' }, `${p.step}단계 · ${next}${w.source ? ` · ${w.source}` : ''} `, take, take ? ' ' : '', del),
   );
 }

@@ -1,4 +1,4 @@
-// 단어 화면의 언어 칸: 영어·일본어·중국어를 여러 개 고르는 칩과, 고른 언어를 기기에 기억하기.
+// 단어 화면의 언어 칸: 영어·일본어·중국어·국어를 여러 개 고르는 칩과, 고른 언어를 기기에 기억하기.
 import { h, remember } from './dom.js';
 import { list } from './store.js';
 
@@ -6,6 +6,7 @@ export const LANGS = [
   { value: 'en', label: '영어' },
   { value: 'ja', label: '일본어' },
   { value: 'zh', label: '중국어' },
+  { value: 'ko', label: '국어' },
 ];
 const VALUES = LANGS.map((l) => l.value);
 

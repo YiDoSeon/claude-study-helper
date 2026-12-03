@@ -1,4 +1,4 @@
-// 낱말 고치기 폼: 낱말, 읽는 법, 뜻, 예문, 예문 뜻, 주제. 저장은 words 항목만 쓴다 (진도·단어장 소속은 건드리지 않는다).
+// 낱말 고치기 폼: 낱말, 읽는 법, 뜻, 예문, 예문 뜻, 헷갈리는 말, 주제. 저장은 words 항목만 쓴다 (진도·단어장 소속은 건드리지 않는다).
 import { h } from '../dom.js';
 import { put } from '../store.js';
 
@@ -8,6 +8,7 @@ const FIELDS = [
   { key: 'meaning', label: '뜻' },
   { key: 'example', label: '예문' },
   { key: 'exampleMeaning', label: '예문 뜻' },
+  { key: 'confusable', label: '헷갈리는 말' },
   { key: 'topic', label: '주제' },
 ];
 

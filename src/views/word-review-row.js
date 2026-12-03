@@ -64,7 +64,7 @@ export function renderReviewResults(box, state, { onChange }) {
   box.replaceChildren(h('ul', { class: 'list review-list' }, ...state.rows.map((row) => li(row, row))));
 }
 
-const toOriginal = (word) => ({ word: word.word, reading: word.reading, meaning: word.meaning, example: word.example, exampleMeaning: word.exampleMeaning });
+const toOriginal = (word) => ({ word: word.word, reading: word.reading, meaning: word.meaning, example: word.example, exampleMeaning: word.exampleMeaning, confusable: word.confusable ?? '' });
 
 // words 를 검수해 결과를 state 에 담는다. 새 state 를 만들어 돌려주고 (loading), 끝나면 done 이나 error 로 바꿔 onChange() 를 부른다.
 // 그 사이에 isCurrent(state) 가 false 가 되면 (다른 검수를 시작했거나 화면이 바뀜) 결과를 버린다.

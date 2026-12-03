@@ -79,8 +79,12 @@ export function buildQuiz(words, now = Date.now()) {
   const prog = new Map(pool.map((w) => [w.id, progressOf(w)]));
   const order = [...pool].sort((a, b) => Number(prog.get(b.id).due <= now) - Number(prog.get(a.id).due <= now) || prog.get(a.id).step - prog.get(b.id).step);
   const picked = shuffle(order.slice(0, QUIZ_SIZE));
-  const kinds = canSpeak() ? ['meaning', 'word', 'listen'] : ['meaning', 'word'];
-  return picked.map((w, i) => makeQuestion(w, wordsOf(w.lang), kinds[i % kinds.length]));
+  // 국어 낱말은 듣고 고르기를 내지 않는다 (듣고 보면 답이 그대로 쓰여 있는 셈이라서).
+  const kindsOf = (lang) => (canSpeak() && lang !== 'ko' ? ['meaning', 'word', 'listen'] : ['meaning', 'word']);
+  return picked.map((w, i) => {
+    const kinds = kindsOf(w.lang);
+    return makeQuestion(w, wordsOf(w.lang), kinds[i % kinds.length]);
+  });
 }
 
 const PROMPTS = {

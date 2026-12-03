@@ -9,14 +9,15 @@ const FIELDS = [
   { key: 'meaning', label: '뜻', fixKey: 'meaning' },
   { key: 'example', label: '예문', fixKey: 'example' },
   { key: 'exampleMeaning', label: '예문 뜻', fixKey: 'example_meaning' },
+  { key: 'confusable', label: '헷갈리는 말', fixKey: 'confusable' },
 ];
 
 // 낱말 (words 항목이나 후보 값) 을 요청의 카드 모양으로.
-export const toCard = (w) => ({ word: w.word ?? '', reading: w.reading ?? '', meaning: w.meaning ?? '', example: w.example ?? '', example_meaning: w.exampleMeaning ?? '' });
+export const toCard = (w) => ({ word: w.word ?? '', reading: w.reading ?? '', meaning: w.meaning ?? '', example: w.example ?? '', example_meaning: w.exampleMeaning ?? '', confusable: w.confusable ?? '' });
 
 export const hasIssues = (result) => result.issues.length > 0;
 
-// fix 를 낱말 다섯 필드 값으로. 낱말이 빈 글이면 원래 낱말을 쓴다.
+// fix 를 낱말 여섯 필드 값으로. 낱말이 빈 글이면 원래 낱말을 쓴다.
 export function fixFields(original, fix) {
   const out = {};
   for (const f of FIELDS) out[f.key] = String(fix[f.fixKey] ?? '').trim();
@@ -35,7 +36,7 @@ export function markChecked(id, now = Date.now()) {
   if (word) put('words', { ...word, checkedAt: now });
 }
 
-// 고친 값을 낱말 다섯 필드에 쓰고 checkedAt 을 적는다. 진도와 소속은 건드리지 않는다.
+// 고친 값을 낱말 여섯 필드에 쓰고 checkedAt 을 적는다. 진도와 소속은 건드리지 않는다.
 export function acceptFix(id, fix, now = Date.now()) {
   const word = get('words', id);
   if (word) put('words', { ...word, ...fixFields(word, fix), checkedAt: now });

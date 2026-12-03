@@ -17,6 +17,7 @@ const FIELDS = [
   { key: 'meaning', label: '뜻' },
   { key: 'example', label: '예문' },
   { key: 'exampleMeaning', label: '예문 뜻' },
+  { key: 'confusable', label: '헷갈리는 말' },
   { key: 'topic', label: '주제' },
 ];
 
@@ -28,7 +29,7 @@ export function createCandidates(host, { lang, items, source, onClose }) {
   for (const w of wordsOf(lang)) known.set(norm(w.word), [...(known.get(norm(w.word)) ?? []), w.meaning]);
   const existingOf = (item) => known.get(norm(item.word)) ?? [];
   const rows = items.map((it) => {
-    const item = { word: it.word ?? '', reading: it.reading ?? '', meaning: it.meaning ?? '', example: it.example ?? '', exampleMeaning: it.example_meaning ?? '', topic: it.topic ?? '' };
+    const item = { word: it.word ?? '', reading: it.reading ?? '', meaning: it.meaning ?? '', example: it.example ?? '', exampleMeaning: it.example_meaning ?? '', topic: it.topic ?? '', confusable: it.confusable ?? '' };
     return { item, checked: existingOf(item).length === 0, editing: false, review: null, fixed: false };
   });
   let closed = false;
@@ -93,6 +94,7 @@ export function createCandidates(host, { lang, items, source, onClose }) {
     const nodes = [
       h('div', { class: 'cand-main' }, check, h('strong', { lang }, item.word), item.reading ? h('span', { class: 'muted small' }, ` ${item.reading}`) : '', ' ', edit),
       h('div', {}, item.meaning),
+      item.confusable ? h('div', { class: 'muted small' }, `헷갈리는 말: ${item.confusable}`) : '',
       item.topic ? h('div', { class: 'muted small' }, `주제: ${item.topic}`) : '',
       old.length ? h('div', { class: 'cand-exists small' }, `이미 있음: ${old.join(' / ')}`) : '',
     ];

@@ -186,6 +186,7 @@ pre {
 .word-reading { margin: 4px 0; color: var(--muted); }
 .word-meaning { margin: 4px 0; font-size: 1.15rem; font-weight: 600; }
 .word-example { text-align: left; margin-top: 8px; }
+.word-confusable { margin: 8px 0 0; text-align: left; color: var(--muted); }
 .word-reveal { width: 100%; }
 .word-decide { justify-content: center; }
 .word-decide button { flex: 1 1 0; }
