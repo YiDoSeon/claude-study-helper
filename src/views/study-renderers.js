@@ -5,6 +5,8 @@ import { renderMarkdown } from '../markdown.js';
 import { renderContrastResult } from './word-contrast-view.js';
 import { renderSentenceResult, sentenceSummary } from './word-sentences.js';
 import { renderCorrectionResult, correctionSummary } from './word-correction.js';
+import { renderExpandResult, expandSummary } from './word-expand.js';
+import { renderClozeResult, clozeSummary } from '../word-cloze-quiz.js';
 
 // result.text 하나가 글인 기록 (기억 고리, 알 수 없는 종류).
 const textRenderer = {
@@ -21,6 +23,8 @@ export const STUDY_RENDERERS = {
   mnemonic: textRenderer,
   sentences: { summary: sentenceSummary, result: renderSentenceResult },
   correction: { summary: correctionSummary, result: renderCorrectionResult },
+  expand: { summary: expandSummary, result: renderExpandResult },
+  cloze: { summary: clozeSummary, result: renderClozeResult },
 };
 
 const rendererOf = (study) => STUDY_RENDERERS[study.kind] ?? textRenderer;

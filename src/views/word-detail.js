@@ -17,10 +17,11 @@ import { contrastSection, resetContrast } from './word-contrast-panel.js';
 import { mnemonicSection, resetMnemonic } from './word-mnemonic.js';
 import { createSentenceBox } from './word-sentences.js';
 import { createCorrectionBox } from './word-correction.js';
+import { createExpandBox } from './word-expand.js';
 import { studyRowNode } from './words-studies-pane.js';
 import { studiesOf } from '../word-studies.js';
 
-const KIND_LABEL = { meaning: '뜻 고르기', word: '낱말 고르기', listen: '듣고 고르기' };
+const KIND_LABEL = { meaning: '뜻 고르기', word: '낱말 고르기', listen: '듣고 고르기', cloze: '빈칸 채우기' };
 const day = (ms) => formatDate(ms).split(' ')[0];
 
 let onBackToList = () => {};
@@ -36,10 +37,12 @@ const noteSaved = new Set();
 // 「문장 만들기」 와 「내 문장 첨삭」 칸. 노드를 계속 쓰므로 다시 그려도 쓰던 글과 결과가 남는다. 다른 낱말을 열거나 닫으면 비운다.
 const sentenceBox = createSentenceBox();
 const correctionBox = createCorrectionBox();
+const expandBox = createExpandBox();
 
 function resetStudyBoxes() {
   sentenceBox.reset();
   correctionBox.reset();
+  expandBox.reset();
 }
 
 export function initWordDetail({ onBack }) {
@@ -127,6 +130,12 @@ function correctionSection(word) {
   return [h('h4', {}, '내 문장 첨삭'), correctionBox.node];
 }
 
+// 「낱말 넓히기」: 버튼을 누르면 무리별 낱말이 나오고, 고른 낱말을 단어장에 넣을 수 있다.
+function expandSection(word) {
+  expandBox.open(word);
+  return [h('h4', {}, '낱말 넓히기'), expandBox.node];
+}
+
 // 「이 낱말이 나온 기록」: 이 낱말이 든 AI 결과 기록. 줄을 누르면 그 자리에서 펼친다.
 function studySection(word) {
   const items = studiesOf(word.id);
@@ -197,6 +206,7 @@ function render() {
     ...mnemonicSection(word, render),
     ...sentenceSection(word),
     ...correctionSection(word),
+    ...expandSection(word),
     ...studySection(word),
     actions(word),
   );

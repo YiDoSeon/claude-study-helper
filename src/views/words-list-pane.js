@@ -45,7 +45,7 @@ function wordRow(w, { deck, outOfRule, selecting, picked }) {
   );
 }
 
-// ctx: { langs(), busy(), openCards(words, note), openQuiz(words), openDetail(wordId) }
+// ctx: { langs(), busy(), openCards(words, note), openQuiz(words), openCloze(words), openDetail(wordId) }
 export function createListPane(ctx) {
   let shown = PAGE;
   const bar = createWordFilterBar($('#w-filter'), {
@@ -95,6 +95,7 @@ export function createListPane(ctx) {
     $('#w-more').hidden = rows.length <= shown;
     $('#w-list-cards').disabled = busy || rows.length === 0;
     $('#w-list-quiz').disabled = busy || rows.length === 0;
+    $('#w-list-cloze').disabled = busy || rows.length === 0;
   }
 
   const current = () => visible(wordsOfLangs(ctx.langs()));
@@ -114,6 +115,7 @@ export function createListPane(ctx) {
     if (rows.length) ctx.openCards(rows, '');
   });
   $('#w-list-quiz').addEventListener('click', () => ctx.openQuiz(current()));
+  $('#w-list-cloze').addEventListener('click', () => ctx.openCloze(current()));
 
   return {
     render,

@@ -12,7 +12,7 @@ import { forgetfulWithoutMnemonic, makeAndStoreMnemonics } from './word-mnemonic
 
 const PREVIEW = 20;
 
-// ctx: { langs(), busy(), openCards(words, note), openQuiz(words), onLimitChange() }
+// ctx: { langs(), busy(), openCards(words, note), openQuiz(words), openCloze(words), onLimitChange() }
 export function createStudyPane(ctx) {
   const pick = () => wordsOfLangs(ctx.langs());
 
@@ -46,6 +46,13 @@ export function createStudyPane(ctx) {
     const all = pick();
     const queue = todayPlan(all).queue;
     ctx.openQuiz(queue.length ? queue : all);
+  }
+
+  // 오늘 차례로 빈칸 퀴즈를 낸다. 오늘 차례가 없으면 단계가 낮은 낱말부터 낸다 (앞 10개를 고르는 것은 openCloze).
+  function startCloze() {
+    const all = pick();
+    const queue = todayPlan(all).queue;
+    ctx.openCloze(queue.length ? queue : [...all].sort((a, b) => progressOf(a).step - progressOf(b).step));
   }
 
   // 자주 잊는 낱말 (lapses 3 이상) 중 기억 고리가 없는 것을 한꺼번에 만든다. 결과 글은 다시 그려도 남는다.
@@ -97,6 +104,7 @@ export function createStudyPane(ctx) {
     $('#w-summary').textContent = summaryText(plan, all.length);
     $('#w-cards').disabled = busy || all.length === 0;
     $('#w-quiz').disabled = busy || all.length === 0;
+    $('#w-cloze').disabled = busy || all.length === 0;
     $('#w-sentence-btn').disabled = plan.queue.length === 0;
     // 날짜 줄은 새 낱말을 빼고 센다. 오늘 줄에 들어갈 새 낱말은 따로 「새 낱말 X개」 줄로 보인다.
     const days = dueByDay(all, now);
@@ -126,6 +134,7 @@ export function createStudyPane(ctx) {
 
   $('#w-cards').addEventListener('click', startCards);
   $('#w-quiz').addEventListener('click', startQuiz);
+  $('#w-cloze').addEventListener('click', startCloze);
   $('#w-mnemonic-btn').addEventListener('click', makeMnemonicsNow);
   $('#w-sentence-btn').addEventListener('click', startSentences);
   const limitField = createLimitField({ onChange: ctx.onLimitChange });

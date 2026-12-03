@@ -1,0 +1,102 @@
+// 빈칸 퀴즈: 문장의 빈칸에 들어갈 낱말을 보기 넷에서 고른다. 문제는 word-cloze-store.js 가 저장된 것을 쓰거나 새로 만들고, 보기와 진도는 단어 퀴즈와 같은 규칙이다.
+// 학습 기록의 cloze 요약과 결과 그리기도 여기 있다. 모델이 쓴 문장은 renderMarkdown 으로만 넣는다 (빈칸과 답은 ** 로 강조한다).
+import { h } from './dom.js';
+import { renderMarkdown } from './markdown.js';
+import { canSpeak, speakButton } from './speech.js';
+import { wordsOf } from './words.js';
+import { BLANK } from './word-cloze-prompts.js';
+import { clozeItemsFor } from './word-cloze-store.js';
+import { makeQuestion, applyAnswer, quizFinishNodes } from './word-quiz.js';
+import { createMistakeNote } from './views/word-mistake-note.js';
+
+export const CLOZE_SIZE = 10;
+
+// 빈칸 자리를 ** 로 강조한 글 (renderMarkdown 에 넣는다). fill 이 있으면 빈칸을 그 글로 채운다.
+const emphasized = (sentence, fill = BLANK) => sentence.replace(BLANK, () => `**${fill}**`);
+// 빈칸을 answer 로 채운 평범한 글 (🔊 가 읽는 글).
+const filled = (sentence, answer) => sentence.replace(BLANK, () => answer);
+
+function mdBox(cls, text, lang) {
+  const el = h('div', { class: `md ${cls}`, lang: lang ?? null });
+  renderMarkdown(el, text);
+  return el;
+}
+
+// 학습 기록 줄의 요약: 문장 (요약 길이는 기록 탭이 자른다).
+export const clozeSummary = (study) => String(study.result?.sentence ?? '');
+
+// study 는 cloze 기록 ({ lang, result: { sentence, answer, meaning } }).
+export function renderClozeResult(study) {
+  const { sentence = '', answer = '', meaning = '' } = study.result ?? {};
+  return h(
+    'div',
+    { class: 'cloze-view', 'data-study': study.id },
+    mdBox('cloze-sentence', emphasized(sentence), study.lang),
+    h('p', { class: 'cloze-answer' }, '답: ', h('strong', { lang: study.lang }, answer)),
+    meaning ? h('p', { class: 'muted small cloze-meaning' }, meaning) : '',
+  );
+}
+
+// words (문제로 낼 낱말들) 의 문제를 모은다. 저장된 문제를 쓰고 없는 낱말만 요청한다. 보기는 그 낱말과 같은 언어의 단어장 전체에서 뽑는다.
+// 돌려주는 값: 문제들 (makeQuestion 의 모양에 sentence, answer, meaning 을 더한 것). 요청이 실패하면 던진다.
+export async function buildClozeQuiz(words) {
+  const items = await clozeItemsFor(words);
+  return items.map((it) => ({ ...makeQuestion(it.word, wordsOf(it.word.lang), 'word'), kind: 'cloze', sentence: it.sentence, answer: it.answer, meaning: it.meaning }));
+}
+
+// container 에 문제를 하나씩 그린다. onDone({ right, total }) 은 다 풀거나 그만둘 때 부른다.
+export function runClozeQuiz(container, questions, { onDone }) {
+  let index = 0;
+  let right = 0;
+
+  function finish() {
+    container.replaceChildren(...quizFinishNodes({ total: questions.length, answered: index, right, onDone }));
+  }
+
+  function show() {
+    const q = questions[index];
+    if (!q) {
+      finish();
+      return;
+    }
+    const { word } = q;
+    const result = h('div', { class: 'word-quiz-result' });
+    const buttons = q.choices.map((text, i) =>
+      h('button', { type: 'button', class: 'choice', 'data-index': i, lang: word.lang, onclick: () => answer(i) }, `${i + 1}. ${text}`),
+    );
+    function answer(i) {
+      const ok = i === q.answerIndex;
+      if (ok) right += 1;
+      const mistake = applyAnswer(word, ok, { kind: 'cloze', chosenWordId: q.choiceIds[i] });
+      for (const b of buttons) {
+        const n = Number(b.dataset.index);
+        b.disabled = true;
+        b.classList.toggle('right', n === q.answerIndex);
+        b.classList.toggle('wrong', n === i && !ok);
+      }
+      index += 1;
+      result.replaceChildren(
+        h('p', { class: ok ? 'verdict correct' : 'verdict wrong' }, ok ? '정답' : '오답'),
+        h('div', { class: 'cloze-filled' }, mdBox('cloze-sentence', emphasized(q.sentence, q.answer), word.lang), canSpeak() ? speakButton(filled(q.sentence, q.answer), word.lang) : ''),
+        q.meaning ? h('p', { class: 'muted small cloze-meaning' }, q.meaning) : '',
+        h('p', {}, h('span', { lang: word.lang }, word.word), word.reading ? ` (${word.reading})` : '', ` : ${word.meaning}`),
+        mistake ? createMistakeNote(mistake.id) : '',
+        h('div', { class: 'actions' }, h('button', { type: 'button', class: 'primary', onclick: show }, index < questions.length ? '다음' : '결과 보기')),
+      );
+    }
+    container.replaceChildren(
+      h(
+        'div',
+        { class: 'word-session-head' },
+        h('span', { class: 'muted small' }, `${index + 1} / ${questions.length}`),
+        h('button', { type: 'button', class: 'link', onclick: finish }, '그만하기'),
+      ),
+      h('p', { class: 'word-quiz-prompt' }, '빈칸에 들어갈 낱말은?'),
+      mdBox('cloze-sentence cloze-stem', emphasized(q.sentence), word.lang),
+      h('div', { class: 'choices' }, ...buttons),
+      result,
+    );
+  }
+
+  show();
+}

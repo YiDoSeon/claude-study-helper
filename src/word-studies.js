@@ -8,6 +8,8 @@ export const STUDY_KINDS = {
   mnemonic: '기억 고리',
   sentences: '문장 만들기',
   correction: '내 문장 첨삭',
+  expand: '낱말 넓히기',
+  cloze: '빈칸 문제',
 };
 
 export function addStudy({ kind, wordIds, lang, input, result }, now = Date.now()) {

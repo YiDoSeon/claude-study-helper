@@ -7,12 +7,15 @@ import { createDecksPane } from './words-decks-pane.js';
 import { createLangChips } from '../word-langs.js';
 import { runCards } from '../word-cards.js';
 import { runQuiz, buildQuiz, quizableWords, MIN_WORDS } from '../word-quiz.js';
+import { runClozeQuiz, buildClozeQuiz, CLOZE_SIZE } from '../word-cloze-quiz.js';
+import { describeError } from '../api.js';
 import { createStudyPane } from './words-study-pane.js';
 import { createListPane } from './words-list-pane.js';
 import { createFetchPane } from './words-fetch-pane.js';
 import { createStudiesPane } from './words-studies-pane.js';
 
 let sessionOpen = false; // 카드나 퀴즈를 하는 중이면 화면을 다시 그려도 세션은 그대로 둔다.
+let clozeLoading = false; // 빈칸 문제를 만드는 중이다.
 let chips = null;
 let panes = null;
 
@@ -60,15 +63,40 @@ function openQuiz(words) {
   openSession((box, close) => runQuiz(box, buildQuiz(words), { onDone: close }));
 }
 
+// 빈칸 퀴즈: words 중 같은 언어 낱말이 MIN_WORDS 개 이상인 것의 앞 CLOZE_SIZE 개로 낸다. 문제를 만드는 동안은 다른 세션을 못 연다.
+async function openCloze(words) {
+  if (clozeLoading) return;
+  const targets = quizableWords(words).slice(0, CLOZE_SIZE);
+  if (!targets.length) {
+    setNote(`빈칸 퀴즈는 한 언어에 단어가 ${MIN_WORDS}개 이상 있어야 낼 수 있어요.`);
+    return;
+  }
+  clozeLoading = true;
+  setNote('빈칸 문제를 만드는 중…');
+  renderWordsView();
+  let questions = [];
+  try {
+    questions = await buildClozeQuiz(targets);
+    setNote(questions.length ? '' : '빈칸 문제를 만들지 못했어요. 다시 시도해 주세요.');
+  } catch (err) {
+    setNote(describeError(err));
+  } finally {
+    clozeLoading = false;
+    renderWordsView();
+  }
+  if (questions.length) openSession((box, close) => runClozeQuiz(box, questions, { onDone: close }));
+}
+
 // onOpenWord(id) 는 목록에서 낱말을 눌렀을 때, onBack() 은 상세의 「← 목록으로」 를 눌렀을 때 부른다 (방문 기록은 main.js 가 맡는다).
 // onLimitChange() 는 하루 새 낱말 한도를 바꿨을 때 (탭 배지를 다시 셀 수 있게) 부른다.
 export function initWordsView({ onOpenWord, onBack, onLimitChange = () => {} }) {
   initWordDetail({ onBack });
   const ctx = {
     langs: () => chips.get(),
-    busy: () => sessionOpen,
+    busy: () => sessionOpen || clozeLoading,
     openCards,
     openQuiz,
+    openCloze,
     openDetail: onOpenWord,
     onLimitChange: () => {
       onLimitChange();

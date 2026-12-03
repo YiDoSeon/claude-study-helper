@@ -96,16 +96,33 @@ const PROMPTS = {
   listen: '들리는 낱말은?',
 };
 
+// 답한 뒤의 진도와 오답 기록 (빈칸 퀴즈도 같이 쓴다). 맞히면 때가 된 낱말은 한 단계 오르고 아니면 본 시각만 쓴다.
+// 틀리면 한 단계 내리고 오답 기록을 남겨 그 기록을 돌려준다 (메모 칸이 쓴다). 맞히면 null.
+export function applyAnswer(word, ok, { kind, chosenWordId }) {
+  if (ok) {
+    if (progressOf(word).due <= Date.now()) markKnown(word);
+    else markSeen(word);
+    return null;
+  }
+  markQuizWrong(word);
+  return recordMistake({ wordId: word.id, kind, chosenWordId });
+}
+
+// 퀴즈를 마친 칸 (빈칸 퀴즈도 같이 쓴다). total 은 답한 문제 수, onDone 은 「닫기」 를 누르면 부른다.
+export function quizFinishNodes({ total, answered, right, onDone }) {
+  return [
+    h('p', {}, `${total}문제 중 ${right}개 맞혔어요.${right < answered ? ' 틀린 낱말은 한 단계 내려 다시 외울 차례로 돌렸어요.' : ''}`),
+    h('div', { class: 'actions' }, h('button', { type: 'button', class: 'primary', onclick: () => onDone({ right, total: answered }) }, '닫기')),
+  ];
+}
+
 // container 에 문제를 하나씩 그린다. onDone({ right, total }) 은 다 풀거나 그만둘 때 부른다.
 export function runQuiz(container, questions, { onDone }) {
   let index = 0;
   let right = 0;
 
   function finish() {
-    container.replaceChildren(
-      h('p', {}, `${questions.length}문제 중 ${right}개 맞혔어요.${right < index ? ' 틀린 낱말은 한 단계 내려 다시 외울 차례로 돌렸어요.' : ''}`),
-      h('div', { class: 'actions' }, h('button', { type: 'button', class: 'primary', onclick: () => onDone({ right, total: index }) }, '닫기')),
-    );
+    container.replaceChildren(...quizFinishNodes({ total: questions.length, answered: index, right, onDone }));
   }
 
   function show() {
@@ -132,15 +149,8 @@ export function runQuiz(container, questions, { onDone }) {
     );
     function answer(i) {
       const ok = i === q.answerIndex;
-      let mistake = null;
-      if (ok) {
-        right += 1;
-        if (progressOf(word).due <= Date.now()) markKnown(word);
-        else markSeen(word);
-      } else {
-        markQuizWrong(word);
-        mistake = recordMistake({ wordId: word.id, kind: q.kind, chosenWordId: q.choiceIds[i] });
-      }
+      if (ok) right += 1;
+      const mistake = applyAnswer(word, ok, { kind: q.kind, chosenWordId: q.choiceIds[i] });
       for (const b of buttons) {
         const n = Number(b.dataset.index);
         b.disabled = true;
