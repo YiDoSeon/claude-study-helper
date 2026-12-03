@@ -12,7 +12,7 @@ import { initTalkView, resumeTalk, openForkedTalk, closeTalkIfOpen } from './vie
 import { isTalk } from './talk.js';
 import { initMemoryList } from './memory-list.js';
 import { initReviewView, renderReviewView } from './views/review-view.js';
-import { initWordsView, renderWordsView } from './views/words-view.js';
+import { initWordsView, renderWordsView, showWordDetail } from './views/words-view.js';
 import { dueCount } from './word-progress.js';
 import { initRecordsView, renderRecordsView, showRecordsDetail } from './views/records-view.js';
 import { initRouter, navigate } from './router.js';
@@ -76,6 +76,7 @@ function updateKeyNotice() {
 function applyState(state) {
   showView(state.view);
   if (state.view === 'records') showRecordsDetail(state.detail ?? null);
+  if (state.view === 'words') showWordDetail(state.detail ?? null);
 }
 
 const goTo = (view) => navigate({ view });
@@ -85,6 +86,13 @@ function backToRecordsList() {
   const s = history.state;
   if (s?.fromList) history.go(-(1 + (s.steps ?? 0)));
   else goTo('records');
+}
+
+// 낱말 상세 화면의 「← 목록으로」. 방식은 backToRecordsList 와 같다.
+function backToWordsList() {
+  const s = history.state;
+  if (s?.fromList) history.go(-(1 + (s.steps ?? 0)));
+  else goTo('words');
 }
 
 async function init() {
@@ -108,7 +116,10 @@ async function init() {
       startLesson(lesson);
     },
   });
-  initWordsView();
+  initWordsView({
+    onOpenWord: (id) => navigate({ view: 'words', detail: { kind: 'word', id }, fromList: true }),
+    onBack: backToWordsList,
+  });
   initReviewView({
     onStart: (item, opts) => {
       goTo('quiz');

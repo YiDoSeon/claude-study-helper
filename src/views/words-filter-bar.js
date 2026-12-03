@@ -33,7 +33,7 @@ function multi(name, onToggle) {
 }
 
 // root 에 필터 줄을 한 번 만든다. 값이 바뀌면 onChange() 를 부른다.
-// 돌려주는 것: state (현재 값), hideKnown() , setOptions({ batches, topics, sources })
+// 돌려주는 것: state (현재 값), hideKnown() , setOptions({ batches, decks, topics, sources }), commit(part) (값을 바꾸고 onChange 를 부른다)
 export function createWordFilterBar(root, { onChange }) {
   const state = loadWordFilter();
   let hideOn = loadHideKnown();
@@ -41,6 +41,7 @@ export function createWordFilterBar(root, { onChange }) {
 
   const q = h('input', { type: 'search', name: 'q', placeholder: '검색 (낱말, 읽는 법, 뜻, 예문)', 'aria-label': '검색', autocomplete: 'off' });
   const batch = multi('batch', (v) => commit({ batches: v }));
+  const deck = multi('deck', (v) => commit({ decks: v }));
   const topic = multi('topic', (v) => commit({ topics: v }));
   const source = multi('source', (v) => commit({ sources: v }));
   const step = multi('step', (v) => commit({ steps: v }));
@@ -61,6 +62,7 @@ export function createWordFilterBar(root, { onChange }) {
       'div',
       { class: 'filter-grid' },
       group('묶음', batch.el),
+      group('단어장', deck.el),
       field('넣은 날짜', period),
       group('주제', topic.el),
       group('출처', source.el),
@@ -72,7 +74,7 @@ export function createWordFilterBar(root, { onChange }) {
     h('div', { class: 'filter-checks' }, h('label', { class: 'filter-check' }, hide, '잘 아는 낱말 숨기기'), clear),
   );
 
-  let options = { batches: [], topics: [], sources: [] };
+  let options = { batches: [], decks: [], topics: [], sources: [] };
   function syncUi() {
     if (q.value !== state.q) q.value = state.q;
     period.value = state.period;
@@ -83,6 +85,7 @@ export function createWordFilterBar(root, { onChange }) {
     dates.hidden = state.period !== 'custom';
     clear.hidden = !isWordFiltered(state);
     batch.set(options.batches, state.batches);
+    deck.set(options.decks, state.decks);
     topic.set(options.topics, state.topics);
     source.set(options.sources, state.sources);
     step.set(stepOptions, state.steps, Number);
@@ -118,6 +121,7 @@ export function createWordFilterBar(root, { onChange }) {
   return {
     state,
     hideKnown: () => hideOn,
+    commit,
     setOptions(next) {
       options = next;
       syncUi();

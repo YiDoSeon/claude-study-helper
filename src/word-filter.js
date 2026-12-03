@@ -5,6 +5,7 @@ import { splitTerms, textHas } from './list-search.js';
 import { PERIODS, periodRange, inPeriod } from './list-filter.js';
 import { batchOf } from './words.js';
 import { progressOf, dayStart } from './word-progress.js';
+import { wordIdsInDeck } from './word-decks.js';
 
 export const STEPS = [0, 1, 2, 3, 4, 5, 6]; // 6 은 step 이 6 이상
 export const KNOWN_STEP = 5; // 「잘 아는 낱말 숨기기」 가 빼는 단계
@@ -19,7 +20,7 @@ export const SORTS = [
   { value: 'due', label: '복습 예정일 순' },
 ];
 
-export const newWordFilter = () => ({ q: '', batches: [], period: 'all', from: '', to: '', topics: [], sources: [], steps: [], statuses: [], sort: 'new' });
+export const newWordFilter = () => ({ q: '', batches: [], decks: [], period: 'all', from: '', to: '', topics: [], sources: [], steps: [], statuses: [], sort: 'new' });
 
 const strings = (v) => (Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === 'string'))] : []);
 
@@ -29,6 +30,7 @@ export function loadWordFilter() {
   const s = newWordFilter();
   if (typeof saved.q === 'string') s.q = saved.q;
   s.batches = strings(saved.batches);
+  s.decks = strings(saved.decks);
   s.topics = strings(saved.topics);
   s.sources = strings(saved.sources);
   if (PERIODS.some((p) => p.value === saved.period)) s.period = saved.period;
@@ -47,7 +49,7 @@ export const saveHideKnown = (on) => remember('wordsHideKnown', on);
 
 // 정렬을 뺀 필터가 하나라도 걸려 있는지.
 export function isWordFiltered(s) {
-  return s.q.trim() !== '' || s.batches.length > 0 || s.period !== 'all' || s.topics.length > 0 || s.sources.length > 0 || s.steps.length > 0 || s.statuses.length > 0;
+  return s.q.trim() !== '' || s.batches.length > 0 || s.decks.length > 0 || s.period !== 'all' || s.topics.length > 0 || s.sources.length > 0 || s.steps.length > 0 || s.statuses.length > 0;
 }
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -97,12 +99,15 @@ function matchesStatus(p, status, now) {
 export function applyWordFilter(words, s, { hideKnown = false, now = Date.now() } = {}) {
   const terms = splitTerms(s.q);
   const range = periodRange(s, new Date(now));
+  // 고른 단어장 중 하나라도 소속인 낱말 id. 단어장 칸이 비어 있으면 쓰지 않는다.
+  const inDecks = s.decks.length ? new Set(s.decks.flatMap((id) => wordIdsInDeck(id))) : null;
   const rows = [];
   for (const w of words) {
     const p = progressOf(w);
     if (hideKnown && p.step >= KNOWN_STEP) continue;
     if (terms.length && !matchesSearch(w, terms)) continue;
     if (s.batches.length && !s.batches.includes(batchOf(w))) continue;
+    if (inDecks && !inDecks.has(w.id)) continue;
     if (!inPeriod(w.at, range)) continue;
     if (s.topics.length && !s.topics.includes(w.topic ?? '')) continue;
     if (s.sources.length && !s.sources.includes(w.source ?? '')) continue;

@@ -591,3 +591,19 @@ th, td { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: l
 .word-seen { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; }
 .word-row-main strong.word-fade-1 { color: color-mix(in srgb, var(--text) 50%, var(--muted)); }
 .word-row-main strong.word-fade-2 { color: var(--muted); }
+
+/* 「단어」 화면 2b: 단어장 탭, 단어장 머리줄, 고르기, 낱말 상세 (views/words-decks-pane.js, words-deck-head.js, words-select-bar.js, word-detail.js). */
+#w-tabs { grid-template-columns: repeat(4, 1fr); }
+.deck-row { display: block; width: 100%; text-align: left; }
+.deck-group-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.deck-form { display: grid; gap: 8px; margin: 8px 0; }
+.deck-rule-sentence { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.deck-rule-sentence input { width: 5em; }
+.deck-head-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.word-count-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.word-row.selecting { cursor: pointer; }
+.word-row-main .word-pick { display: inline-block; width: auto; margin: 0 8px 0 0; }
+.word-out { margin-left: 6px; padding: 0 7px; border: 1px solid var(--bad); border-radius: 999px; color: var(--bad); font-size: 0.75rem; }
+.detail-info, .detail-progress { margin: 8px 0; }
+#w-detail h4 { margin: 16px 0 4px; font-size: 0.85rem; color: var(--muted); }
+.word-edit-form { display: grid; gap: 8px; }

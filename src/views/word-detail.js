@@ -1,0 +1,154 @@
+// 「단어」 화면의 낱말 상세: 낱말·뜻·예문, 정보 줄, 진도, 단어장 소속, 오답 기록, 고치기, 삭제.
+// 열고 닫는 것은 방문 기록에 남도록 main.js 가 router 로 처리하고, 이 파일은 상태 ({ kind: 'word', id }) 대로 그리기만 한다.
+import { $, h, formatDate } from '../dom.js';
+import { get } from '../store.js';
+import { tapConfirm } from '../tap-confirm.js';
+import { wordFront, wordBack } from '../word-cards.js';
+import { LANGS } from '../word-langs.js';
+import { progressOf } from '../word-progress.js';
+import { mistakesOf } from '../word-mistakes.js';
+import { deleteWord } from '../words.js';
+import { listDecks, decksOfWord, addToDeck, removeFromDeck } from '../word-decks.js';
+import { matchesRule } from '../word-rule-decks.js';
+import { createWordEditForm } from './word-edit-form.js';
+
+const KIND_LABEL = { meaning: '뜻 고르기', word: '낱말 고르기', listen: '듣고 고르기' };
+const day = (ms) => formatDate(ms).split(' ')[0];
+
+let onBackToList = () => {};
+// 열려 있는 낱말의 id. 목록을 보고 있으면 null.
+let openedId = null;
+let editing = false;
+
+export function initWordDetail({ onBack }) {
+  onBackToList = onBack;
+  $('#w-back').addEventListener('click', onBack);
+}
+
+function progressLine(word) {
+  const p = progressOf(word);
+  const next = p.due <= Date.now() ? '오늘 외울 차례' : `다음 복습 ${day(p.due)}`;
+  return `${p.step}단계 · ${next} · 틀린 횟수 ${p.lapses}번 · 마지막으로 본 날 ${p.seenAt === null ? '없음' : day(p.seenAt)}`;
+}
+
+function deckSection(word) {
+  const now = Date.now();
+  const inIds = decksOfWord(word.id);
+  const decks = listDecks();
+  const items = decks
+    .filter((d) => inIds.includes(d.id))
+    .map((d) => {
+      const li = h('li', { 'data-deck': d.id }, h('span', {}, d.name));
+      if (d.kind === 'rule') {
+        li.append(h('span', { class: 'muted small' }, ' · 조건 단어장'));
+        if (!matchesRule(d, word.id, now)) li.append(h('span', { class: 'word-out' }, ' 조건 벗어남'));
+      } else {
+        const take = h('button', { type: 'button', class: 'link detail-take' }, '빼기');
+        take.addEventListener('click', () => removeFromDeck(d.id, [word.id]));
+        li.append(' ', take);
+      }
+      return li;
+    });
+  const free = decks.filter((d) => d.kind === 'manual' && !inIds.includes(d.id));
+  const nodes = [h('h4', {}, '단어장'), items.length ? h('ul', { class: 'list detail-decks' }, ...items) : h('p', { class: 'muted small' }, '든 단어장이 없어요.')];
+  if (free.length) {
+    const select = h('select', { name: 'detail-add-deck', 'aria-label': '넣을 단어장' }, ...free.map((d) => h('option', { value: d.id }, d.name)));
+    const add = h('button', { type: 'button', class: 'detail-add' }, '넣기');
+    add.addEventListener('click', () => addToDeck(select.value, [word.id]));
+    nodes.push(h('div', { class: 'actions compact' }, select, add));
+  }
+  return nodes;
+}
+
+function mistakeSection(word) {
+  const items = mistakesOf(word.id);
+  const nodes = [h('h4', {}, '오답 기록')];
+  if (!items.length) return [...nodes, h('p', { class: 'muted small detail-no-mistakes' }, '틀린 기록이 없어요.')];
+  const li = (m) => {
+    const chosen = m.chosenWordId ? get('words', m.chosenWordId) : null;
+    const answer = m.chosenWordId ? `고른 답: ${chosen ? chosen.word : '(지운 낱말)'}` : '';
+    return h(
+      'li',
+      { class: 'detail-mistake' },
+      h('div', {}, [day(m.at), KIND_LABEL[m.kind] ?? m.kind, answer].filter(Boolean).join(' · ')),
+      m.comment ? h('div', { class: 'muted small' }, m.comment) : '',
+    );
+  };
+  return [...nodes, h('ul', { class: 'list detail-mistakes' }, ...items.map(li))];
+}
+
+function actions(word) {
+  const edit = h('button', { type: 'button', class: 'detail-edit' }, '고치기');
+  edit.addEventListener('click', () => {
+    editing = true;
+    render();
+  });
+  const del = h('button', { type: 'button', class: 'detail-del' }, '삭제');
+  tapConfirm(del, {
+    confirmLabel: '한 번 더 누르면 삭제',
+    onConfirm: () => {
+      deleteWord(word.id);
+      onBackToList();
+    },
+  });
+  return h('div', { class: 'actions' }, edit, del);
+}
+
+function render() {
+  const word = openedId ? get('words', openedId) : null;
+  if (!word) {
+    closeDetail();
+    return;
+  }
+  const lang = LANGS.find((l) => l.value === word.lang)?.label ?? word.lang;
+  const body = $('#w-detail-body');
+  if (editing) {
+    body.replaceChildren(
+      h('h2', { class: 'detail-title' }, '낱말 고치기'),
+      createWordEditForm(word, {
+        onDone: () => {
+          editing = false;
+          render();
+        },
+      }),
+    );
+    return;
+  }
+  body.replaceChildren(
+    wordFront(word),
+    wordBack(word),
+    h('p', { class: 'muted small detail-info' }, `주제: ${word.topic || '없음'} · 출처: ${word.source || '없음'} · 넣은 날: ${day(word.at)} · 언어: ${lang}`),
+    h('p', { class: 'detail-progress' }, progressLine(word)),
+    ...deckSection(word),
+    ...mistakeSection(word),
+    actions(word),
+  );
+}
+
+function closeDetail() {
+  openedId = null;
+  editing = false;
+  $('#w-detail').hidden = true;
+  $('#w-detail-body').replaceChildren();
+  $('#w-main').hidden = false;
+}
+
+// 방문 기록의 상태대로 상세 화면을 열거나 닫는다. target 이 null 이면 목록 쪽 화면을 보여 준다.
+export function showWordDetail(target) {
+  if (!target || target.kind !== 'word') {
+    closeDetail();
+    return;
+  }
+  if (openedId !== target.id) editing = false;
+  openedId = target.id;
+  render();
+  if (!openedId) return; // 지워진 낱말이면 render 가 목록으로 돌려놓았다.
+  $('#w-main').hidden = true;
+  $('#w-detail').hidden = false;
+}
+
+// 저장소가 바뀌면 열려 있는 상세를 다시 그린다. 고치는 중에는 입력한 글자를 지키려고 건드리지 않는다.
+export function renderWordDetail() {
+  if (openedId && !editing) render();
+  else if (openedId && !get('words', openedId)) closeDetail();
+}

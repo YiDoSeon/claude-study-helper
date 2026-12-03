@@ -1,6 +1,9 @@
-// 「단어」 화면 연결: 하위 탭 (외우기·목록·받기), 언어 칸, 카드·퀴즈 칸을 잇는다. 탭마다의 화면은 words-*-pane.js 에 있다.
+// 「단어」 화면 연결: 하위 탭 (외우기·목록·단어장·받기), 언어 칸, 카드·퀴즈 칸, 낱말 상세를 잇는다. 탭마다의 화면은 words-*-pane.js 에 있다.
 import { $ } from '../dom.js';
-import { initWordTabs, currentWordTab } from '../word-tabs.js';
+import { initWordTabs, currentWordTab, selectWordTab } from '../word-tabs.js';
+import { syncRuleDecks } from '../word-rule-decks.js';
+import { initWordDetail, renderWordDetail } from './word-detail.js';
+import { createDecksPane } from './words-decks-pane.js';
 import { createLangChips } from '../word-langs.js';
 import { runCards } from '../word-cards.js';
 import { runQuiz, buildQuiz, quizableWords, MIN_WORDS } from '../word-quiz.js';
@@ -17,11 +20,16 @@ function setNote(text) {
   $('#w-note').hidden = !text;
 }
 
-// 지금 보이는 탭의 화면만 다시 그린다. 카드·퀴즈 칸은 건드리지 않는다.
+// 조건 단어장에 새로 맞는 낱말을 넣은 뒤, 지금 보이는 탭의 화면만 다시 그린다. 카드·퀴즈 칸은 건드리지 않는다.
+// 열려 있는 낱말 상세도 다시 그린다.
 export function renderWordsView() {
   if (!panes) return;
+  syncRuleDecks();
   panes[currentWordTab()].render();
+  renderWordDetail();
 }
+
+export { showWordDetail } from './word-detail.js';
 
 function openSession(run, note = '') {
   sessionOpen = true;
@@ -51,8 +59,10 @@ function openQuiz(words) {
   openSession((box, close) => runQuiz(box, buildQuiz(words), { onDone: close }));
 }
 
-export function initWordsView() {
-  const ctx = { langs: () => chips.get(), busy: () => sessionOpen, openCards, openQuiz };
+// onOpenWord(id) 는 목록에서 낱말을 눌렀을 때, onBack() 은 상세의 「← 목록으로」 를 눌렀을 때 부른다 (방문 기록은 main.js 가 맡는다).
+export function initWordsView({ onOpenWord, onBack }) {
+  initWordDetail({ onBack });
+  const ctx = { langs: () => chips.get(), busy: () => sessionOpen, openCards, openQuiz, openDetail: onOpenWord };
   chips = createLangChips($('#w-langs'), {
     onChange: () => {
       setNote('');
@@ -63,6 +73,14 @@ export function initWordsView() {
   panes = {
     study: createStudyPane(ctx),
     list: createListPane(ctx),
+    decks: createDecksPane({
+      langs: ctx.langs,
+      // 단어장 줄을 누르면 목록 탭에서 그 단어장 하나만 거른다. null 이면 단어장 필터를 비운다.
+      openDeck: (id) => {
+        panes.list.setDeckFilter(id ? [id] : []);
+        selectWordTab('list');
+      },
+    }),
     fetch: createFetchPane({ firstLang: () => chips.get()[0], onAdded: renderWordsView }),
   };
   initWordTabs(renderWordsView);

@@ -150,9 +150,11 @@
   </section>
 
   <section id="view-words" class="view" hidden>
+    <div id="w-main">
     <div id="w-tabs" class="subtabs" role="tablist" aria-label="단어 화면">
       <button type="button" role="tab" data-tab="study">외우기</button>
       <button type="button" role="tab" data-tab="list">목록</button>
+      <button type="button" role="tab" data-tab="decks">단어장</button>
       <button type="button" role="tab" data-tab="fetch">받기</button>
     </div>
     <div class="card">
@@ -177,7 +179,12 @@
       </div>
       <div data-pane="list" hidden>
         <div id="w-filter" class="card filter-bar"></div>
-        <p id="w-count" class="muted"></p>
+        <div class="word-count-row">
+          <p id="w-count" class="muted"></p>
+          <button type="button" id="w-select-toggle" class="link">고르기</button>
+        </div>
+        <div id="w-select-bar" class="card" hidden></div>
+        <div id="w-deck-head" class="card deck-head" hidden></div>
         <div class="card">
           <p id="w-empty" class="muted small"></p>
           <ul id="w-list" class="list word-list"></ul>
@@ -188,6 +195,7 @@
           </div>
         </div>
       </div>
+      <div id="w-decks" data-pane="decks" hidden></div>
       <div data-pane="fetch" hidden>
         <form id="w-fetch" class="card">
           <h3>주제별 단어 받기</h3>
@@ -202,6 +210,11 @@
         </form>
       </div>
     </div>
+    </div>
+    <article id="w-detail" class="card" hidden>
+      <button type="button" id="w-back" class="link">← 목록으로</button>
+      <div id="w-detail-body"></div>
+    </article>
   </section>
 
   <section id="view-review" class="view" hidden>
