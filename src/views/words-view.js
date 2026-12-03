@@ -13,6 +13,7 @@ import { createStudyPane } from './words-study-pane.js';
 import { createListPane } from './words-list-pane.js';
 import { createFetchPane } from './words-fetch-pane.js';
 import { createStudiesPane } from './words-studies-pane.js';
+import { setAnalysisActions } from './word-analysis.js';
 
 let sessionOpen = false; // 카드나 퀴즈를 하는 중이면 화면을 다시 그려도 세션은 그대로 둔다.
 let clozeLoading = false; // 빈칸 문제를 만드는 중이다.
@@ -35,7 +36,11 @@ export function renderWordsView() {
 
 export { showWordDetail } from './word-detail.js';
 
+let backFromDetail = () => {}; // 낱말 상세의 「← 목록으로」 와 같은 동작 (initWordsView 의 onBack)
+
 function openSession(run, note = '') {
+  // 낱말 상세 안의 버튼 (펼친 오답 분석 기록 등) 으로 열면 세션 칸이 숨은 #w-main 에 열리므로 상세를 먼저 닫는다.
+  if (!$('#w-detail').hidden) backFromDetail();
   sessionOpen = true;
   setNote('');
   $('#w-session').hidden = false;
@@ -91,6 +96,8 @@ async function openCloze(words) {
 // onLimitChange() 는 하루 새 낱말 한도를 바꿨을 때 (탭 배지를 다시 셀 수 있게) 부른다.
 export function initWordsView({ onOpenWord, onBack, onLimitChange = () => {} }) {
   initWordDetail({ onBack });
+  backFromDetail = onBack;
+  setAnalysisActions({ openDetail: onOpenWord, openCards, openCloze });
   const ctx = {
     langs: () => chips.get(),
     busy: () => sessionOpen || clozeLoading,

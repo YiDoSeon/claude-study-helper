@@ -5,6 +5,7 @@ import { get } from '../store.js';
 import { tapConfirm } from '../tap-confirm.js';
 import { STUDY_KINDS, listStudies, setStudyNote, removeStudy } from '../word-studies.js';
 import { studySummary, studyResult } from './study-renderers.js';
+import { createAnalysisBox } from './word-analysis.js';
 
 const KIND_IDS = Object.keys(STUDY_KINDS);
 const SUMMARY_LENGTH = 40;
@@ -78,7 +79,8 @@ export function createStudiesPane(ctx) {
   });
   const list = h('ul', { class: 'list study-list' });
   const empty = h('p', { class: 'muted small study-empty' });
-  root.replaceChildren(h('div', { class: 'card' }, h('div', { class: 'lang-chips study-kinds', role: 'group', 'aria-label': '종류' }, ...inputs.map((x) => x.label)), empty, list));
+  const analysis = createAnalysisBox({ langs: ctx.langs });
+  root.replaceChildren(analysis.node, h('div', { class: 'card' }, h('div', { class: 'lang-chips study-kinds', role: 'group', 'aria-label': '종류' }, ...inputs.map((x) => x.label)), empty, list));
 
   function syncChips() {
     for (const x of inputs) {
@@ -103,6 +105,7 @@ export function createStudiesPane(ctx) {
 
   function render() {
     syncChips();
+    analysis.render();
     const langs = ctx.langs();
     const shown = listStudies().filter((s) => langs.includes(s.lang) && kinds.includes(s.kind));
     empty.textContent = shown.length ? '' : '아직 학습 기록이 없어요.';
