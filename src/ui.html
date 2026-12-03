@@ -205,9 +205,17 @@
             <label>수준 <select id="w-level"></select></label>
           </div>
           <label id="w-topic-custom-field" hidden>주제 직접 쓰기 <input id="w-topic-custom" placeholder="예: 카페 주문, 게임 용어" autocomplete="off"></label>
+          <label>개수 <input type="number" id="w-fetch-count" min="1" max="30" step="1" value="10" inputmode="numeric"></label>
           <button type="submit" id="w-fetch-btn">단어 10개 받기</button>
           <p id="w-fetch-status" class="status" hidden></p>
         </form>
+        <form id="w-manual" class="card">
+          <h3>직접 넣기</h3>
+          <label>낱말 (한 줄에 하나, 최대 30줄) <textarea id="w-manual-text" rows="5" autocomplete="off"></textarea></label>
+          <button type="submit" id="w-manual-btn">채우기</button>
+          <p id="w-manual-status" class="status" hidden></p>
+        </form>
+        <div id="w-candidates" class="card word-candidates" hidden></div>
       </div>
     </div>
     </div>

@@ -11,6 +11,7 @@ import { deleteWord } from '../words.js';
 import { listDecks, decksOfWord, addToDeck, removeFromDeck } from '../word-decks.js';
 import { matchesRule } from '../word-rule-decks.js';
 import { createWordEditForm } from './word-edit-form.js';
+import { renderReviewResults, startStoredReview } from './word-review-row.js';
 
 const KIND_LABEL = { meaning: '뜻 고르기', word: '낱말 고르기', listen: '듣고 고르기' };
 const day = (ms) => formatDate(ms).split(' ')[0];
@@ -19,6 +20,8 @@ let onBackToList = () => {};
 // 열려 있는 낱말의 id. 목록을 보고 있으면 null.
 let openedId = null;
 let editing = false;
+// 「검수」 결과 (word-review-row.js 의 state). 다시 그려도 남도록 여기 둔다. 다른 낱말을 열면 지운다.
+let review = null;
 
 export function initWordDetail({ onBack }) {
   onBackToList = onBack;
@@ -91,7 +94,20 @@ function actions(word) {
       onBackToList();
     },
   });
-  return h('div', { class: 'actions' }, edit, del);
+  const check = h('button', { type: 'button', class: 'detail-review' }, '검수');
+  check.disabled = review?.status === 'loading';
+  check.addEventListener('click', () => {
+    review = startStoredReview([word], { onChange: render, isCurrent: (s) => s === review });
+    render();
+  });
+  return h('div', { class: 'actions' }, edit, check, del);
+}
+
+function reviewSection() {
+  if (!review) return '';
+  const box = h('div', { class: 'detail-review-box' });
+  renderReviewResults(box, review, { onChange: render });
+  return box;
 }
 
 function render() {
@@ -117,8 +133,9 @@ function render() {
   body.replaceChildren(
     wordFront(word),
     wordBack(word),
-    h('p', { class: 'muted small detail-info' }, `주제: ${word.topic || '없음'} · 출처: ${word.source || '없음'} · 넣은 날: ${day(word.at)} · 언어: ${lang}`),
+    h('p', { class: 'muted small detail-info' }, `주제: ${word.topic || '없음'} · 출처: ${word.source || '없음'} · 넣은 날: ${day(word.at)} · 언어: ${lang} · 검수: ${word.checkedAt ? day(word.checkedAt) : '안 함'}`),
     h('p', { class: 'detail-progress' }, progressLine(word)),
+    reviewSection(),
     ...deckSection(word),
     ...mistakeSection(word),
     actions(word),
@@ -128,6 +145,7 @@ function render() {
 function closeDetail() {
   openedId = null;
   editing = false;
+  review = null;
   $('#w-detail').hidden = true;
   $('#w-detail-body').replaceChildren();
   $('#w-main').hidden = false;
@@ -139,7 +157,10 @@ export function showWordDetail(target) {
     closeDetail();
     return;
   }
-  if (openedId !== target.id) editing = false;
+  if (openedId !== target.id) {
+    editing = false;
+    review = null;
+  }
   openedId = target.id;
   render();
   if (!openedId) return; // 지워진 낱말이면 render 가 목록으로 돌려놓았다.

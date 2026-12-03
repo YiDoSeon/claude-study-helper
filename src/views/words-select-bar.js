@@ -2,6 +2,8 @@
 import { h } from '../dom.js';
 import { tapConfirm } from '../tap-confirm.js';
 import { deleteWord } from '../words.js';
+import { get } from '../store.js';
+import { renderReviewResults, startStoredReview } from './word-review-row.js';
 import { listDecks, createDeck, addToDeck, removeFromDeck, excludeFromDeck, wordIdsInDeck } from '../word-decks.js';
 
 const NEW_DECK = '__new__';
@@ -19,6 +21,10 @@ export function createSelectBar(toggleBtn, root, { getRows, onChange }) {
   const addBtn = h('button', { type: 'button', class: 'select-add' }, '단어장에 넣기');
   const takeBtn = h('button', { type: 'button', class: 'select-take' }, '단어장에서 빼기');
   const delBtn = h('button', { type: 'button', class: 'select-del' }, '삭제');
+  const reviewBtn = h('button', { type: 'button', class: 'select-review' }, '검수');
+  const reviewBox = h('div', { class: 'select-review-box', hidden: true });
+  let review = null; // 검수 결과 칸의 state (word-review-row.js)
+  const showReview = () => renderReviewResults(reviewBox, review, { onChange: showReview });
   const result = h('p', { class: 'status small select-result', hidden: true });
 
   // 단어장에 넣기 칸
@@ -34,10 +40,11 @@ export function createSelectBar(toggleBtn, root, { getRows, onChange }) {
 
   root.replaceChildren(
     h('div', { class: 'actions compact select-line' }, count, allBtn, clearBtn),
-    h('div', { class: 'actions compact select-line' }, addBtn, takeBtn, delBtn),
+    h('div', { class: 'actions compact select-line' }, addBtn, takeBtn, reviewBtn, delBtn),
     addPanel,
     takePanel,
     result,
+    reviewBox,
   );
 
   const say = (text) => {
@@ -59,6 +66,7 @@ export function createSelectBar(toggleBtn, root, { getRows, onChange }) {
     count.textContent = `${selected.size}개 고름`;
     allBtn.disabled = rows.length === 0;
     for (const b of [clearBtn, addBtn, takeBtn, delBtn]) b.disabled = selected.size === 0;
+    reviewBtn.disabled = selected.size === 0 || review?.status === 'loading';
     fillOptions(addSelect, [
       ...listDecks().filter((d) => d.kind === 'manual').map((d) => ({ value: d.id, label: d.name })),
       { value: NEW_DECK, label: '새 단어장…' },
@@ -81,7 +89,19 @@ export function createSelectBar(toggleBtn, root, { getRows, onChange }) {
       addPanel.hidden = true;
       takePanel.hidden = true;
       say('');
+      review = null;
+      showReview();
     }
+    onChange();
+  });
+  reviewBtn.addEventListener('click', () => {
+    const words = [...selected].map((id) => get('words', id)).filter(Boolean);
+    if (!words.length) return;
+    addPanel.hidden = true;
+    takePanel.hidden = true;
+    say('');
+    review = startStoredReview(words, { onChange: () => { showReview(); onChange(); }, isCurrent: (s) => s === review });
+    showReview();
     onChange();
   });
   allBtn.addEventListener('click', () => {

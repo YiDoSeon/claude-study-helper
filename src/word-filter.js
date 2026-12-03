@@ -13,6 +13,8 @@ export const STATUSES = [
   { value: 'due', label: '오늘 외울 차례' },
   { value: 'seen', label: '오늘 본 낱말' },
   { value: 'lapsed', label: '틀린 적 있음' },
+  { value: 'checked', label: '검수함' },
+  { value: 'unchecked', label: '검수 안 함' },
 ];
 export const SORTS = [
   { value: 'new', label: '최근 넣은 순' },
@@ -89,9 +91,11 @@ function matchesSearch(w, terms) {
   return terms.every((t) => fields.some((f) => textHas(f, t)));
 }
 
-function matchesStatus(p, status, now) {
+function matchesStatus(w, p, status, now) {
   if (status === 'due') return p.due <= now;
   if (status === 'seen') return p.seenAt !== null && dayStart(p.seenAt) === dayStart(now);
+  if (status === 'checked') return Boolean(w.checkedAt);
+  if (status === 'unchecked') return !w.checkedAt;
   return p.lapses > 0;
 }
 
@@ -112,7 +116,7 @@ export function applyWordFilter(words, s, { hideKnown = false, now = Date.now() 
     if (s.topics.length && !s.topics.includes(w.topic ?? '')) continue;
     if (s.sources.length && !s.sources.includes(w.source ?? '')) continue;
     if (s.steps.length && !s.steps.includes(Math.min(p.step, 6))) continue;
-    if (s.statuses.length && !s.statuses.some((st) => matchesStatus(p, st, now))) continue;
+    if (s.statuses.length && !s.statuses.some((st) => matchesStatus(w, p, st, now))) continue;
     rows.push({ w, p });
   }
   const byNew = (a, b) => b.w.at - a.w.at;

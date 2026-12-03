@@ -607,3 +607,15 @@ th, td { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: l
 .detail-info, .detail-progress { margin: 8px 0; }
 #w-detail h4 { margin: 16px 0 4px; font-size: 0.85rem; color: var(--muted); }
 .word-edit-form { display: grid; gap: 8px; }
+
+/* 「단어」 화면 3단계: 후보 고르기, AI 검수 결과 (views/word-candidates.js, word-review-row.js). */
+.word-candidates { margin-top: 8px; }
+.cand-row, .review-row { padding: 6px 0; border-bottom: 1px solid var(--border, rgba(128, 128, 128, 0.3)); }
+.cand-main .cand-pick { display: inline-block; width: auto; margin: 0 8px 0 0; }
+.cand-exists { color: var(--warn); }
+.cand-edit-form { margin: 6px 0; }
+.review-line { margin-top: 4px; font-size: 0.9rem; }
+.review-ok { color: var(--muted); }
+.review-issues { margin: 0; padding-left: 1.2em; color: var(--warn); }
+.review-changes { margin: 4px 0 0; padding-left: 1.2em; }
+.select-review-box, .detail-review-box { margin-top: 8px; }
