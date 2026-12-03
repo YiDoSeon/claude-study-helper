@@ -4,7 +4,7 @@
 import { COLLECTIONS } from './store.js';
 
 // 달마다 나누는 컬렉션. 나머지 컬렉션은 <폴더>/<컬렉션>.json 하나에 둔다.
-const MONTHLY = ['chats', 'records', 'reviews'];
+const MONTHLY = ['chats', 'records', 'reviews', 'wordMistakes'];
 
 const MIN_TIME = Date.UTC(2020, 0, 1);
 const MAX_AHEAD_MS = 86400000;

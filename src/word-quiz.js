@@ -2,8 +2,8 @@
 // 틀린 낱말은 처음 단계로 돌려 다시 외울 차례로 둔다. 맞혀도 단계는 올리지 않는다 (단계는 카드에서만 오른다).
 import { h } from './dom.js';
 import { canSpeak, speak, speakButton } from './speech.js';
-import { markForgot } from './words.js';
-import { get } from './store.js';
+import { markForgot, markSeen, progressOf } from './word-progress.js';
+import { recordMistake } from './word-mistakes.js';
 
 export const QUIZ_SIZE = 10;
 export const MIN_WORDS = 4;
@@ -31,12 +31,13 @@ export function makeQuestion(word, pool, kind) {
     if (wrong.length === 3) break;
   }
   const choices = shuffle([word, ...wrong]);
-  return { kind, word, choices: choices.map(label), answerIndex: choices.indexOf(word) };
+  return { kind, word, choices: choices.map(label), choiceIds: choices.map((w) => w.id), answerIndex: choices.indexOf(word) };
 }
 
 // 이번 퀴즈의 문제들. 다시 볼 때가 된 낱말과 단계가 낮은 낱말을 먼저 낸다.
 export function buildQuiz(words, now = Date.now()) {
-  const order = [...words].sort((a, b) => Number(b.due <= now) - Number(a.due <= now) || a.step - b.step);
+  const prog = new Map(words.map((w) => [w.id, progressOf(w)]));
+  const order = [...words].sort((a, b) => Number(prog.get(b.id).due <= now) - Number(prog.get(a.id).due <= now) || prog.get(a.id).step - prog.get(b.id).step);
   const picked = shuffle(order.slice(0, QUIZ_SIZE));
   const kinds = canSpeak() ? ['meaning', 'word', 'listen'] : ['meaning', 'word'];
   return picked.map((w, i) => makeQuestion(w, words, kinds[i % kinds.length]));
@@ -84,8 +85,13 @@ export function runQuiz(container, questions, { onDone }) {
     );
     function answer(i) {
       const ok = i === q.answerIndex;
-      if (ok) right += 1;
-      else markForgot(get('words', word.id) ?? word);
+      if (ok) {
+        right += 1;
+        markSeen(word);
+      } else {
+        markForgot(word);
+        recordMistake({ wordId: word.id, kind: q.kind, chosenWordId: q.choiceIds[i] });
+      }
       for (const b of buttons) {
         const n = Number(b.dataset.index);
         b.disabled = true;

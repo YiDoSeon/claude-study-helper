@@ -3,8 +3,7 @@
 import { h } from './dom.js';
 import { renderMarkdown } from './markdown.js';
 import { canSpeak, speakButton } from './speech.js';
-import { markKnown, markForgot } from './words.js';
-import { get } from './store.js';
+import { markKnown, markForgot } from './word-progress.js';
 
 // 예문은 발음 표시로 감싸 🔊 를 붙인다 (speech.js).
 function exampleBlock(word) {
@@ -52,13 +51,12 @@ export function runCards(container, words, { onDone }) {
     const answer = h('div', { class: 'word-answer-area' });
     const reveal = h('button', { type: 'button', class: 'primary word-reveal' }, '뜻 보기');
     const decide = (ok) => {
-      // 한 번 더 나온 카드는 앞에서 「몰랐어요」 로 바뀐 값을 써야 하므로 저장소에서 다시 읽는다.
-      const latest = get('words', word.id) ?? word;
+      // 진도는 mark 함수가 저장소에서 읽으므로, 한 번 더 나온 카드도 앞에서 「몰랐어요」 로 바뀐 값에서 이어진다.
       if (ok) {
-        markKnown(latest);
+        markKnown(word);
         known += 1;
       } else {
-        markForgot(latest);
+        markForgot(word);
         forgot += 1;
         if (!retried.has(word.id)) {
           retried.add(word.id);

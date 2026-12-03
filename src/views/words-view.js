@@ -5,8 +5,8 @@ import { describeError } from '../api.js';
 import { defaultChoice } from '../chat-choice.js';
 import { canSpeak, speakButton } from '../speech.js';
 import { tapConfirm } from '../tap-confirm.js';
-import { remove } from '../store.js';
-import { wordsOf, dueWords, addWords, knownWordTexts } from '../words.js';
+import { wordsOf, addWords, knownWordTexts, deleteWord } from '../words.js';
+import { dueWords, progressOf } from '../word-progress.js';
 import { WORD_TOPICS, CUSTOM_WORD_TOPIC } from '../word-topics.js';
 import { fetchTopicWords } from '../word-prompts.js';
 import { runCards } from '../word-cards.js';
@@ -37,8 +37,9 @@ function setFetchStatus(text, isError = false) {
 
 function wordRow(w) {
   const del = h('button', { type: 'button', class: 'link word-del' }, '삭제');
-  tapConfirm(del, { confirmLabel: '한 번 더 누르면 삭제', onConfirm: () => remove('words', w.id) });
-  const next = w.due <= Date.now() ? '오늘 외울 차례' : `다음 ${formatDate(w.due).split(' ')[0]}`;
+  tapConfirm(del, { confirmLabel: '한 번 더 누르면 삭제', onConfirm: () => deleteWord(w.id) });
+  const p = progressOf(w);
+  const next = p.due <= Date.now() ? '오늘 외울 차례' : `다음 ${formatDate(p.due).split(' ')[0]}`;
   return h(
     'li',
     { class: 'word-row', 'data-id': w.id },
@@ -48,7 +49,7 @@ function wordRow(w) {
       w.reading ? h('span', { class: 'muted small' }, ` ${w.reading}`) : '',
     ),
     h('div', {}, w.meaning),
-    h('div', { class: 'muted small' }, `${w.step}단계 · ${next}${w.source ? ` · ${w.source}` : ''} `, del),
+    h('div', { class: 'muted small' }, `${p.step}단계 · ${next}${w.source ? ` · ${w.source}` : ''} `, del),
   );
 }
 
@@ -79,11 +80,11 @@ function openSession(run) {
   $('#w-session').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-// 오늘 외울 단어가 없으면 단계가 낮은 것부터 20장을 미리 본다 (미리 본 카드는 단계가 오르지 않는다, words.js).
+// 오늘 외울 단어가 없으면 단계가 낮은 것부터 20장을 미리 본다 (미리 본 카드는 단계가 오르지 않는다, word-progress.js).
 function startCards() {
   let words = dueWords(lang());
   if (!words.length) {
-    words = wordsOf(lang()).sort((a, b) => a.step - b.step).slice(0, 20);
+    words = wordsOf(lang()).sort((a, b) => progressOf(a).step - progressOf(b).step).slice(0, 20);
     if (!words.length) return;
   }
   const ahead = dueWords(lang()).length === 0;

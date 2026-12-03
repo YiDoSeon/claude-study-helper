@@ -13,7 +13,7 @@ import { isTalk } from './talk.js';
 import { initMemoryList } from './memory-list.js';
 import { initReviewView, renderReviewView } from './views/review-view.js';
 import { initWordsView, renderWordsView } from './views/words-view.js';
-import { dueCount } from './words.js';
+import { dueCount } from './word-progress.js';
 import { initRecordsView, renderRecordsView, showRecordsDetail } from './views/records-view.js';
 import { initRouter, navigate } from './router.js';
 import { initSettingsView, renderSettingsView } from './views/settings-view.js';

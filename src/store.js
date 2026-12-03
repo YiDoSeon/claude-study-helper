@@ -2,11 +2,15 @@
 // 모든 항목은 id 로 구분하고 updatedAt 이 더 큰 쪽이 이긴다. 단 삭제 표시 (deleted: true) 는 updatedAt 과 상관없이 이긴다.
 import { loadStoredData, saveStoredData } from './data-storage.js';
 
-// words 는 단어장 (words.js) 이다.
-export const COLLECTIONS = ['records', 'reviews', 'topics', 'chats', 'usage', 'stars', 'notes', 'archive', 'memories', 'words'];
+// words 는 낱말 내용 (words.js), wordProgress 는 진도 (word-progress.js), decks·deckWords 는 단어장과 소속 (word-decks.js),
+// wordMistakes 는 퀴즈 오답 기록 (word-mistakes.js) 이다.
+export const COLLECTIONS = ['records', 'reviews', 'topics', 'chats', 'usage', 'stars', 'notes', 'archive', 'memories', 'words', 'wordProgress', 'decks', 'deckWords', 'wordMistakes'];
 
 function emptyData() {
-  return { version: 1, records: {}, reviews: {}, topics: {}, chats: {}, usage: {}, stars: {}, notes: {}, archive: {}, memories: {}, words: {} };
+  return {
+    version: 1, records: {}, reviews: {}, topics: {}, chats: {}, usage: {}, stars: {}, notes: {}, archive: {}, memories: {}, words: {},
+    wordProgress: {}, decks: {}, deckWords: {}, wordMistakes: {},
+  };
 }
 
 function normalize(raw) {
