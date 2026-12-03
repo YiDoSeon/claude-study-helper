@@ -642,3 +642,18 @@ th, td { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: l
 .study-body textarea, #w-detail textarea[name="mnemonic-text"] { width: 100%; }
 .word-mnemonic { margin: 6px 0; color: var(--muted); }
 #w-mnemonic .status { margin: 8px 0 0; }
+
+/* 「단어」 화면 6b: 문장 만들기, 내 문장 첨삭 (views/word-sentences.js, word-correction.js). */
+.sentence-box, .correction-box { margin-top: 8px; }
+.sentence-box .lang-chips { margin: 8px 0; }
+.sentence-line { padding: 6px 0; border-bottom: 1px solid var(--border, rgba(128, 128, 128, 0.3)); }
+.sentence-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.sentence-speaker { font-weight: 600; }
+.sentence-text p, .correction-item p, .correction-corrected p { margin: 0; }
+.sentence-meaning { margin: 2px 0 0; }
+.correction-box textarea, .correction-view { width: 100%; }
+.correction-verdict { margin: 8px 0 4px; font-weight: 600; }
+.correction-verdict.good { color: var(--ok); }
+.correction-verdict.fix { color: var(--warn); }
+.correction-fixed { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.correction-issues, .correction-alternatives { margin: 4px 0; padding-left: 1.2em; }

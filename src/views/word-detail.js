@@ -15,6 +15,8 @@ import { createMistakeNote } from './word-mistake-note.js';
 import { renderReviewResults, startStoredReview } from './word-review-row.js';
 import { contrastSection, resetContrast } from './word-contrast-panel.js';
 import { mnemonicSection, resetMnemonic } from './word-mnemonic.js';
+import { createSentenceBox } from './word-sentences.js';
+import { createCorrectionBox } from './word-correction.js';
 import { studyRowNode } from './words-studies-pane.js';
 import { studiesOf } from '../word-studies.js';
 
@@ -31,6 +33,14 @@ let review = null;
 const noting = new Set();
 // 방금 메모를 남긴 오답 기록 id (「메모를 남겼어요.」 를 보인다).
 const noteSaved = new Set();
+// 「문장 만들기」 와 「내 문장 첨삭」 칸. 노드를 계속 쓰므로 다시 그려도 쓰던 글과 결과가 남는다. 다른 낱말을 열거나 닫으면 비운다.
+const sentenceBox = createSentenceBox();
+const correctionBox = createCorrectionBox();
+
+function resetStudyBoxes() {
+  sentenceBox.reset();
+  correctionBox.reset();
+}
 
 export function initWordDetail({ onBack }) {
   onBackToList = onBack;
@@ -104,6 +114,19 @@ function mistakeSection(word) {
   return [...nodes, h('ul', { class: 'list detail-mistakes' }, ...items.map(li))];
 }
 
+// 「문장 만들기」: 이 낱말 하나로 만든다. 버튼을 누르면 모양 고르기 칸이 열린다.
+function sentenceSection(word) {
+  const open = h('button', { type: 'button', class: 'detail-sentence' }, '이 낱말로 문장 만들기');
+  open.addEventListener('click', () => sentenceBox.open([word]));
+  return [h('h4', {}, '문장 만들기'), h('div', { class: 'actions compact' }, open), sentenceBox.node];
+}
+
+// 「내 문장 첨삭」: 글 칸은 늘 열려 있다.
+function correctionSection(word) {
+  correctionBox.open([word]);
+  return [h('h4', {}, '내 문장 첨삭'), correctionBox.node];
+}
+
 // 「이 낱말이 나온 기록」: 이 낱말이 든 AI 결과 기록. 줄을 누르면 그 자리에서 펼친다.
 function studySection(word) {
   const items = studiesOf(word.id);
@@ -172,6 +195,8 @@ function render() {
     ...mistakeSection(word),
     ...contrastSection(word, render),
     ...mnemonicSection(word, render),
+    ...sentenceSection(word),
+    ...correctionSection(word),
     ...studySection(word),
     actions(word),
   );
@@ -183,6 +208,7 @@ function closeDetail() {
   review = null;
   resetContrast();
   resetMnemonic();
+  resetStudyBoxes();
   noting.clear();
   noteSaved.clear();
   $('#w-detail').hidden = true;
@@ -201,6 +227,7 @@ export function showWordDetail(target) {
     review = null;
     resetContrast();
     resetMnemonic();
+    resetStudyBoxes();
     noting.clear();
     noteSaved.clear();
   }

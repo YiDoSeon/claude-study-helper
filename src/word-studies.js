@@ -6,6 +6,8 @@ import { list, get, put, remove, newId } from './store.js';
 export const STUDY_KINDS = {
   contrast: '헷갈림 구별',
   mnemonic: '기억 고리',
+  sentences: '문장 만들기',
+  correction: '내 문장 첨삭',
 };
 
 export function addStudy({ kind, wordIds, lang, input, result }, now = Date.now()) {

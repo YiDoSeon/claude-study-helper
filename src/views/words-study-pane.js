@@ -2,7 +2,9 @@
 // 오늘 외울 낱말은 하루 새 낱말 한도를 따른다 (word-daily.js).
 import { $, h } from '../dom.js';
 import { progressOf, dueByDay, seenToday, dayStart } from '../word-progress.js';
-import { todayPlan } from '../word-daily.js';
+import { todayPlan, todayQueue } from '../word-daily.js';
+import { pickStudyWords } from '../word-pick-limit.js';
+import { createSentenceBox } from './word-sentences.js';
 import { wordsOfLangs } from '../word-langs.js';
 import { createLimitField } from './words-limit-field.js';
 import { describeError } from '../api.js';
@@ -77,6 +79,15 @@ export function createStudyPane(ctx) {
     renderMnemonic();
   }
 
+  // 오늘 차례의 앞 10개로 문장을 만든다. 언어마다 따로 만들 수 없어 오늘 차례 첫 낱말과 같은 언어의 낱말만 쓴다.
+  const sentenceBox = createSentenceBox();
+  $('#w-sentence-host').replaceChildren(sentenceBox.node);
+  function startSentences() {
+    const queue = todayQueue(pick());
+    if (!queue.length) return;
+    sentenceBox.open(pickStudyWords(queue.filter((w) => w.lang === queue[0].lang)).words);
+  }
+
   function render() {
     renderMnemonic();
     const now = Date.now();
@@ -86,6 +97,7 @@ export function createStudyPane(ctx) {
     $('#w-summary').textContent = summaryText(plan, all.length);
     $('#w-cards').disabled = busy || all.length === 0;
     $('#w-quiz').disabled = busy || all.length === 0;
+    $('#w-sentence-btn').disabled = plan.queue.length === 0;
     // 날짜 줄은 새 낱말을 빼고 센다. 오늘 줄에 들어갈 새 낱말은 따로 「새 낱말 X개」 줄로 보인다.
     const days = dueByDay(all, now);
     const rows = days.map((g) => ({ attr: { 'data-day': g.day }, text: dayLabel(g.day, g.words.length, now), words: g.words }));
@@ -115,6 +127,7 @@ export function createStudyPane(ctx) {
   $('#w-cards').addEventListener('click', startCards);
   $('#w-quiz').addEventListener('click', startQuiz);
   $('#w-mnemonic-btn').addEventListener('click', makeMnemonicsNow);
+  $('#w-sentence-btn').addEventListener('click', startSentences);
   const limitField = createLimitField({ onChange: ctx.onLimitChange });
   return {
     render() {

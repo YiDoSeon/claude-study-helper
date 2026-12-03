@@ -2,10 +2,9 @@
 // 줄 그리기 (studyRowNode) 는 낱말 상세의 「이 낱말이 나온 기록」 도 같이 쓴다.
 import { $, h, formatDate, remember } from '../dom.js';
 import { get } from '../store.js';
-import { renderMarkdown } from '../markdown.js';
 import { tapConfirm } from '../tap-confirm.js';
 import { STUDY_KINDS, listStudies, setStudyNote, removeStudy } from '../word-studies.js';
-import { renderContrastResult } from './word-contrast-view.js';
+import { studySummary, studyResult } from './study-renderers.js';
 
 const KIND_IDS = Object.keys(STUDY_KINDS);
 const SUMMARY_LENGTH = 40;
@@ -16,20 +15,11 @@ const opens = { pane: new Set(), detail: new Set() };
 const drafts = new Map();
 
 const summaryOf = (study) => {
-  const text = study.kind === 'contrast' ? study.result?.tip : study.result?.text;
-  const s = String(text ?? '');
+  const s = studySummary(study);
   return s.length > SUMMARY_LENGTH ? `${s.slice(0, SUMMARY_LENGTH)}…` : s;
 };
 
 const wordsLabel = (study) => study.wordIds.map((id) => get('words', id)?.word ?? '(지운 낱말)').join(' · ');
-
-// 종류별 전체 결과. 모델이 쓴 글은 renderMarkdown 으로만 넣는다.
-function resultNode(study) {
-  if (study.kind === 'contrast') return renderContrastResult(study);
-  const box = h('div', { class: 'md study-result' });
-  renderMarkdown(box, study.result?.text ?? '');
-  return box;
-}
 
 // 기록 한 줄. 누르면 펼치고 다시 누르면 접는다. rerender() 는 펼침이 바뀔 때 부른다. scope 는 'pane' (학습 기록 탭) 또는 'detail' (낱말 상세).
 export function studyRowNode(study, rerender, scope = 'pane') {
@@ -60,16 +50,20 @@ export function studyRowNode(study, rerender, scope = 'pane') {
   });
   const del = h('button', { type: 'button', class: 'study-del' }, '지우기');
   tapConfirm(del, { confirmLabel: '한 번 더 누르면 지움', onConfirm: () => removeStudy(study.id) });
-  li.append(h('div', { class: 'study-body' }, resultNode(study), memo, h('div', { class: 'actions compact' }, save, del)));
+  li.append(h('div', { class: 'study-body' }, studyResult(study), memo, h('div', { class: 'actions compact' }, save, del)));
   return li;
 }
 
-// 기억해 둔 종류들. 없거나 모양이 틀리면 모두.
+// 6a 까지의 종류. 종류를 기억할 때 아는 종류 목록 (wordsStudyKindsSeen) 을 따로 두지 않던 때의 기본 목록이다.
+const LEGACY_KINDS = ['contrast', 'mnemonic'];
+
+// 기억해 둔 종류들. 없거나 모양이 틀리면 모두. 기억한 뒤에 생긴 종류는 켠 채로 둔다 (안 그러면 새 종류 기록이 안 보인다).
 function loadKinds() {
   const saved = remember('wordsStudyKinds');
   if (Array.isArray(saved)) {
-    const ok = KIND_IDS.filter((k) => saved.includes(k));
-    if (ok.length) return ok;
+    const seenRaw = remember('wordsStudyKindsSeen');
+    const seen = Array.isArray(seenRaw) ? seenRaw : LEGACY_KINDS;
+    if (KIND_IDS.some((k) => saved.includes(k))) return KIND_IDS.filter((k) => saved.includes(k) || !seen.includes(k));
   }
   return [...KIND_IDS];
 }
@@ -101,6 +95,7 @@ export function createStudiesPane(ctx) {
       }
       kinds = next;
       remember('wordsStudyKinds', kinds);
+      remember('wordsStudyKindsSeen', KIND_IDS);
       syncChips();
       render();
     });

@@ -5,6 +5,9 @@ import { deleteWord } from '../words.js';
 import { get } from '../store.js';
 import { renderReviewResults, startStoredReview } from './word-review-row.js';
 import { listDecks, createDeck, addToDeck, removeFromDeck, excludeFromDeck, wordIdsInDeck } from '../word-decks.js';
+import { pickStudyWords } from '../word-pick-limit.js';
+import { createSentenceBox } from './word-sentences.js';
+import { createCorrectionBox } from './word-correction.js';
 
 const NEW_DECK = '__new__';
 
@@ -22,6 +25,10 @@ export function createSelectBar(toggleBtn, root, { getRows, onChange }) {
   const takeBtn = h('button', { type: 'button', class: 'select-take' }, '단어장에서 빼기');
   const delBtn = h('button', { type: 'button', class: 'select-del' }, '삭제');
   const reviewBtn = h('button', { type: 'button', class: 'select-review' }, '검수');
+  const sentenceBtn = h('button', { type: 'button', class: 'select-sentence' }, '문장 만들기');
+  const correctBtn = h('button', { type: 'button', class: 'select-correct' }, '내 문장 첨삭');
+  const sentenceBox = createSentenceBox();
+  const correctionBox = createCorrectionBox();
   const reviewBox = h('div', { class: 'select-review-box', hidden: true });
   let review = null; // 검수 결과 칸의 state (word-review-row.js)
   const showReview = () => renderReviewResults(reviewBox, review, { onChange: showReview });
@@ -40,10 +47,12 @@ export function createSelectBar(toggleBtn, root, { getRows, onChange }) {
 
   root.replaceChildren(
     h('div', { class: 'actions compact select-line' }, count, allBtn, clearBtn),
-    h('div', { class: 'actions compact select-line' }, addBtn, takeBtn, reviewBtn, delBtn),
+    h('div', { class: 'actions compact select-line' }, addBtn, takeBtn, reviewBtn, sentenceBtn, correctBtn, delBtn),
     addPanel,
     takePanel,
     result,
+    sentenceBox.node,
+    correctionBox.node,
     reviewBox,
   );
 
@@ -65,7 +74,7 @@ export function createSelectBar(toggleBtn, root, { getRows, onChange }) {
     if (!on) return;
     count.textContent = `${selected.size}개 고름`;
     allBtn.disabled = rows.length === 0;
-    for (const b of [clearBtn, addBtn, takeBtn, delBtn]) b.disabled = selected.size === 0;
+    for (const b of [clearBtn, addBtn, takeBtn, delBtn, sentenceBtn, correctBtn]) b.disabled = selected.size === 0;
     reviewBtn.disabled = selected.size === 0 || review?.status === 'loading';
     fillOptions(addSelect, [
       ...listDecks().filter((d) => d.kind === 'manual').map((d) => ({ value: d.id, label: d.name })),
@@ -91,9 +100,29 @@ export function createSelectBar(toggleBtn, root, { getRows, onChange }) {
       say('');
       review = null;
       showReview();
+      sentenceBox.reset();
+      correctionBox.reset();
     }
     onChange();
   });
+  // 고른 낱말로 문장 만들기·첨삭 칸을 연다. 한 언어만, 최대 10개 (word-pick-limit.js).
+  function openStudyBox(box, other, trimmedNotice) {
+    const words = [...selected].map((id) => get('words', id)).filter(Boolean);
+    if (!words.length) return;
+    addPanel.hidden = true;
+    takePanel.hidden = true;
+    say('');
+    other.close();
+    const pick = pickStudyWords(words);
+    if (pick.error) {
+      box.close();
+      say(pick.error);
+      return;
+    }
+    box.open(pick.words, pick.trimmed ? trimmedNotice : '');
+  }
+  sentenceBtn.addEventListener('click', () => openStudyBox(sentenceBox, correctionBox, '앞의 10개로 만들어요.'));
+  correctBtn.addEventListener('click', () => openStudyBox(correctionBox, sentenceBox, '앞의 10개로 첨삭해요.'));
   reviewBtn.addEventListener('click', () => {
     const words = [...selected].map((id) => get('words', id)).filter(Boolean);
     if (!words.length) return;
