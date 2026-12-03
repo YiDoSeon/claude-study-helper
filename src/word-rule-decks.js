@@ -1,12 +1,13 @@
 // 조건 단어장: 조건 판정, 조건에 맞는 낱말 넣기 (syncRuleDecks), 조건 벗어남 계산. 화면을 모르는 함수만 둔다.
 // 조건: { type: 'mistakes', days, count } = 최근 days 일에 count 번 이상 틀린 낱말.
-// 그 쌍에 excludedAt (사용자가 뺀 시각) 이 있으면 그 뒤에 틀린 것만 센다.
+// { type: 'commented' } = 메모 (comment) 가 빈 글이 아닌 오답 기록이 있는 낱말.
+// 그 쌍에 excludedAt (사용자가 뺀 시각) 이 있으면 그 뒤에 메모를 쓴 (commentedAt, 없으면 오답 시각 at) 기록만 센다.
 import { list, put, newId } from './store.js';
 import { listDecks, deckWordItems, wordIdsInDeck } from './word-decks.js';
 
 const DAY = 86400000;
 
-export const ruleSentence = (rule) => `최근 ${rule.days}일에 ${rule.count}번 이상 틀린 낱말`;
+export const ruleSentence = (rule) => (rule.type === 'commented' ? '메모를 남긴 낱말' : `최근 ${rule.days}일에 ${rule.count}번 이상 틀린 낱말`);
 
 // wordId 별로 모은 오답 기록.
 function mistakesByWord() {
@@ -26,6 +27,7 @@ function excludedAtOf(items) {
 }
 
 function matches(mistakes, rule, excludedAt, now) {
+  if (rule.type === 'commented') return (mistakes ?? []).some((m) => typeof m.comment === 'string' && m.comment.trim() !== '' && (excludedAt === null || (m.commentedAt ?? m.at) > excludedAt));
   const from = now - rule.days * DAY;
   let n = 0;
   for (const m of mistakes ?? []) {

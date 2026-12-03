@@ -11,6 +11,7 @@ import { deleteWord } from '../words.js';
 import { listDecks, decksOfWord, addToDeck, removeFromDeck } from '../word-decks.js';
 import { matchesRule } from '../word-rule-decks.js';
 import { createWordEditForm } from './word-edit-form.js';
+import { createMistakeNote } from './word-mistake-note.js';
 import { renderReviewResults, startStoredReview } from './word-review-row.js';
 
 const KIND_LABEL = { meaning: '뜻 고르기', word: '낱말 고르기', listen: '듣고 고르기' };
@@ -22,6 +23,10 @@ let openedId = null;
 let editing = false;
 // 「검수」 결과 (word-review-row.js 의 state). 다시 그려도 남도록 여기 둔다. 다른 낱말을 열면 지운다.
 let review = null;
+// 메모 칸을 열어 둔 오답 기록 id. 다시 그려도 남고, 다른 낱말을 열거나 닫으면 지운다.
+const noting = new Set();
+// 방금 메모를 남긴 오답 기록 id (「메모를 남겼어요.」 를 보인다).
+const noteSaved = new Set();
 
 export function initWordDetail({ onBack }) {
   onBackToList = onBack;
@@ -70,11 +75,26 @@ function mistakeSection(word) {
   const li = (m) => {
     const chosen = m.chosenWordId ? get('words', m.chosenWordId) : null;
     const answer = m.chosenWordId ? `고른 답: ${chosen ? chosen.word : '(지운 낱말)'}` : '';
+    const toggle = h('button', { type: 'button', class: 'link detail-note-open' }, m.comment ? '메모 고치기' : '메모 쓰기');
+    toggle.addEventListener('click', () => {
+      noting.add(m.id);
+      noteSaved.delete(m.id);
+      render();
+    });
     return h(
       'li',
-      { class: 'detail-mistake' },
+      { class: 'detail-mistake', 'data-mistake': m.id },
       h('div', {}, [day(m.at), KIND_LABEL[m.kind] ?? m.kind, answer].filter(Boolean).join(' · ')),
-      m.comment ? h('div', { class: 'muted small' }, m.comment) : '',
+      noteSaved.has(m.id) ? h('div', { class: 'muted small detail-note-done' }, '메모를 남겼어요.') : '',
+      m.comment ? h('div', { class: 'muted small detail-comment' }, m.comment) : '',
+      noting.has(m.id)
+        ? createMistakeNote(m.id, {
+            onSave: () => {
+              noting.delete(m.id);
+              noteSaved.add(m.id);
+            },
+          })
+        : toggle,
     );
   };
   return [...nodes, h('ul', { class: 'list detail-mistakes' }, ...items.map(li))];
@@ -146,6 +166,8 @@ function closeDetail() {
   openedId = null;
   editing = false;
   review = null;
+  noting.clear();
+  noteSaved.clear();
   $('#w-detail').hidden = true;
   $('#w-detail-body').replaceChildren();
   $('#w-main').hidden = false;
@@ -160,6 +182,8 @@ export function showWordDetail(target) {
   if (openedId !== target.id) {
     editing = false;
     review = null;
+    noting.clear();
+    noteSaved.clear();
   }
   openedId = target.id;
   render();

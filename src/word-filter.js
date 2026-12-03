@@ -4,13 +4,15 @@ import { remember } from './dom.js';
 import { splitTerms, textHas } from './list-search.js';
 import { PERIODS, periodRange, inPeriod } from './list-filter.js';
 import { batchOf } from './words.js';
-import { progressOf, dayStart } from './word-progress.js';
+import { progressOf, isNewProgress, dayStart } from './word-progress.js';
+import { todayPlan } from './word-daily.js';
 import { wordIdsInDeck } from './word-decks.js';
 
 export const STEPS = [0, 1, 2, 3, 4, 5, 6]; // 6 은 step 이 6 이상
 export const KNOWN_STEP = 5; // 「잘 아는 낱말 숨기기」 가 빼는 단계
 export const STATUSES = [
   { value: 'due', label: '오늘 외울 차례' },
+  { value: 'waiting', label: '기다리는 새 낱말' },
   { value: 'seen', label: '오늘 본 낱말' },
   { value: 'lapsed', label: '틀린 적 있음' },
   { value: 'checked', label: '검수함' },
@@ -91,8 +93,9 @@ function matchesSearch(w, terms) {
   return terms.every((t) => fields.some((f) => textHas(f, t)));
 }
 
-function matchesStatus(w, p, status, now) {
-  if (status === 'due') return p.due <= now;
+function matchesStatus(w, p, status, now, queueIds) {
+  if (status === 'due') return queueIds.has(w.id);
+  if (status === 'waiting') return isNewProgress(p) && !queueIds.has(w.id);
   if (status === 'seen') return p.seenAt !== null && dayStart(p.seenAt) === dayStart(now);
   if (status === 'checked') return Boolean(w.checkedAt);
   if (status === 'unchecked') return !w.checkedAt;
@@ -105,6 +108,9 @@ export function applyWordFilter(words, s, { hideKnown = false, now = Date.now() 
   const range = periodRange(s, new Date(now));
   // 고른 단어장 중 하나라도 소속인 낱말 id. 단어장 칸이 비어 있으면 쓰지 않는다.
   const inDecks = s.decks.length ? new Set(s.decks.flatMap((id) => wordIdsInDeck(id))) : null;
+  // 「오늘 외울 차례」 와 「기다리는 새 낱말」 은 하루 새 낱말 한도로 정해진다 (word-daily.js).
+  const needPlan = s.statuses.includes('due') || s.statuses.includes('waiting');
+  const queueIds = new Set(needPlan ? todayPlan(words, now).queue.map((w) => w.id) : []);
   const rows = [];
   for (const w of words) {
     const p = progressOf(w);
@@ -116,7 +122,7 @@ export function applyWordFilter(words, s, { hideKnown = false, now = Date.now() 
     if (s.topics.length && !s.topics.includes(w.topic ?? '')) continue;
     if (s.sources.length && !s.sources.includes(w.source ?? '')) continue;
     if (s.steps.length && !s.steps.includes(Math.min(p.step, 6))) continue;
-    if (s.statuses.length && !s.statuses.some((st) => matchesStatus(w, p, st, now))) continue;
+    if (s.statuses.length && !s.statuses.some((st) => matchesStatus(w, p, st, now, queueIds))) continue;
     rows.push({ w, p });
   }
   const byNew = (a, b) => b.w.at - a.w.at;

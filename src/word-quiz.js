@@ -1,10 +1,14 @@
 // 「단어」 화면의 단어 퀴즈: 단어장 낱말로 뜻 고르기, 낱말 고르기, 듣고 고르기를 앱이 직접 낸다 (API 를 부르지 않는다).
-// 틀린 낱말은 처음 단계로 돌려 다시 외울 차례로 둔다. 맞혀도 단계는 올리지 않는다 (단계는 카드에서만 오른다).
+// 때가 된 낱말을 맞히면 카드의 「알았어요」 처럼 한 단계 오르고, 때가 되기 전에 맞히면 본 시각만 쓴다.
+// 틀리면 한 단계만 내리고 바로 다시 볼 차례로 둔다 (word-progress.js 의 markQuizWrong). 틀린 뒤에는 메모 칸을 보여 준다.
 import { h } from './dom.js';
+import { list } from './store.js';
 import { canSpeak, speak, speakButton } from './speech.js';
-import { markForgot, markSeen, progressOf } from './word-progress.js';
+import { markKnown, markQuizWrong, markSeen, progressOf } from './word-progress.js';
 import { wordsOf } from './words.js';
 import { recordMistake } from './word-mistakes.js';
+import { decksOfWord, wordIdsInDeck } from './word-decks.js';
+import { createMistakeNote } from './views/word-mistake-note.js';
 
 export const QUIZ_SIZE = 10;
 export const MIN_WORDS = 4;
@@ -18,11 +22,35 @@ const shuffle = (items) => {
   return out;
 };
 
+// 이 낱말과 헷갈린 낱말 id: 이 낱말의 오답 기록에서 고른 답, 다른 낱말의 오답 기록에서 이 낱말을 고른 그 낱말.
+function confusedIds(word) {
+  const ids = new Set();
+  for (const m of list('wordMistakes')) {
+    if (m.wordId === word.id && m.chosenWordId) ids.add(m.chosenWordId);
+    else if (m.chosenWordId === word.id) ids.add(m.wordId);
+  }
+  return ids;
+}
+
+function orderedOthers(word, candidates) {
+  const confused = confusedIds(word);
+  const mates = new Set(decksOfWord(word.id).flatMap((id) => wordIdsInDeck(id)));
+  const groups = [[], [], [], []];
+  for (const w of candidates) {
+    if (confused.has(w.id)) groups[0].push(w);
+    else if (word.topic && w.topic === word.topic) groups[1].push(w);
+    else if (mates.has(w.id)) groups[2].push(w);
+    else groups[3].push(w);
+  }
+  return groups.flatMap(shuffle);
+}
+
 // 문제 하나: kind 는 meaning (낱말 → 뜻), word (뜻 → 낱말), listen (소리 → 낱말).
 // 보기는 정답과 다른 낱말 셋이다. 보기 글이 같은 낱말은 빼서 정답이 둘이 되지 않게 한다.
+// pool 의 낱말 중 (가) 헷갈린 짝, (나) 같은 주제, (다) 같은 단어장, (라) 나머지 순서로 먼저 뽑는다. 무리 안에서는 섞는다.
 export function makeQuestion(word, pool, kind) {
   const label = (w) => (kind === 'meaning' ? w.meaning : w.word);
-  const others = shuffle(pool.filter((w) => w.id !== word.id && label(w) !== label(word)));
+  const others = orderedOthers(word, pool.filter((w) => w.id !== word.id && label(w) !== label(word)));
   const seen = new Set([label(word)]);
   const wrong = [];
   for (const w of others) {
@@ -68,7 +96,7 @@ export function runQuiz(container, questions, { onDone }) {
 
   function finish() {
     container.replaceChildren(
-      h('p', {}, `${questions.length}문제 중 ${right}개 맞혔어요.${right < index ? ' 틀린 낱말은 다시 외울 차례로 돌렸어요.' : ''}`),
+      h('p', {}, `${questions.length}문제 중 ${right}개 맞혔어요.${right < index ? ' 틀린 낱말은 한 단계 내려 다시 외울 차례로 돌렸어요.' : ''}`),
       h('div', { class: 'actions' }, h('button', { type: 'button', class: 'primary', onclick: () => onDone({ right, total: index }) }, '닫기')),
     );
   }
@@ -97,12 +125,14 @@ export function runQuiz(container, questions, { onDone }) {
     );
     function answer(i) {
       const ok = i === q.answerIndex;
+      let mistake = null;
       if (ok) {
         right += 1;
-        markSeen(word);
+        if (progressOf(word).due <= Date.now()) markKnown(word);
+        else markSeen(word);
       } else {
-        markForgot(word);
-        recordMistake({ wordId: word.id, kind: q.kind, chosenWordId: q.choiceIds[i] });
+        markQuizWrong(word);
+        mistake = recordMistake({ wordId: word.id, kind: q.kind, chosenWordId: q.choiceIds[i] });
       }
       for (const b of buttons) {
         const n = Number(b.dataset.index);
@@ -114,6 +144,7 @@ export function runQuiz(container, questions, { onDone }) {
       result.replaceChildren(
         h('p', { class: ok ? 'verdict correct' : 'verdict wrong' }, ok ? '정답' : '오답'),
         h('p', {}, h('span', { lang: word.lang }, word.word), word.reading ? ` (${word.reading})` : '', ` : ${word.meaning}`, canSpeak() ? speakButton(word.word, word.lang) : ''),
+        mistake ? createMistakeNote(mistake.id) : '',
         h('div', { class: 'actions' }, h('button', { type: 'button', class: 'primary', onclick: show }, index < questions.length ? '다음' : '결과 보기')),
       );
     }

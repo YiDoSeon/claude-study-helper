@@ -1,9 +1,12 @@
 // 「단어」 화면의 카드로 외우기: 앞면은 낱말과 🔊, 「뜻 보기」 를 누르면 읽는 법·뜻·예문, 「알았어요 / 몰랐어요」 로 넘긴다.
 // 몰랐던 카드는 이번 차례 끝에 한 번 더 나온다. 카드를 넘길 때는 API 를 부르지 않는다.
+// 단계가 2 이상 짝수 (2, 4, 6) 인 낱말은 뒤 방향 카드다: 앞면에 뜻을 보이고, 「낱말 보기」 를 누르면 낱말·읽는 법·예문을 보인다.
 import { h } from './dom.js';
 import { renderMarkdown } from './markdown.js';
 import { canSpeak, speakButton } from './speech.js';
-import { markKnown, markForgot } from './word-progress.js';
+import { markKnown, markForgot, progressOf } from './word-progress.js';
+
+export const isReverseStep = (step) => step >= 2 && step % 2 === 0;
 
 // 예문은 발음 표시로 감싸 🔊 를 붙인다 (speech.js).
 function exampleBlock(word) {
@@ -28,6 +31,16 @@ export function wordBack(word) {
   );
 }
 
+// 뒤 방향 카드의 앞면: 뜻.
+function reverseFront(word) {
+  return h('div', { class: 'word-front reverse-front' }, h('p', { class: 'muted small' }, '뜻을 보고 낱말을 떠올려 보세요'), h('span', { class: 'word-meaning-stem' }, word.meaning));
+}
+
+// 뒤 방향 카드의 뒷면: 낱말·🔊·읽는 법·예문.
+function reverseBack(word) {
+  return h('div', { class: 'word-back' }, wordFront(word), word.reading ? h('p', { class: 'word-reading' }, word.reading) : '', exampleBlock(word));
+}
+
 // container 에 카드를 하나씩 그린다. words 는 이번에 볼 낱말이다. onDone({ known, forgot }) 은 다 보거나 그만둘 때 부른다.
 export function runCards(container, words, { onDone }) {
   const queue = [...words];
@@ -49,7 +62,8 @@ export function runCards(container, words, { onDone }) {
       return;
     }
     const answer = h('div', { class: 'word-answer-area' });
-    const reveal = h('button', { type: 'button', class: 'primary word-reveal' }, '뜻 보기');
+    const reverse = isReverseStep(progressOf(word).step);
+    const reveal = h('button', { type: 'button', class: 'primary word-reveal' }, reverse ? '낱말 보기' : '뜻 보기');
     const decide = (ok) => {
       // 진도는 mark 함수가 저장소에서 읽으므로, 한 번 더 나온 카드도 앞에서 「몰랐어요」 로 바뀐 값에서 이어진다.
       if (ok) {
@@ -67,7 +81,7 @@ export function runCards(container, words, { onDone }) {
     };
     reveal.addEventListener('click', () => {
       answer.replaceChildren(
-        wordBack(word),
+        reverse ? reverseBack(word) : wordBack(word),
         h(
           'div',
           { class: 'actions word-decide' },
@@ -84,7 +98,7 @@ export function runCards(container, words, { onDone }) {
         h('span', { class: 'muted small' }, `남은 카드 ${queue.length + 1}장`),
         h('button', { type: 'button', class: 'link', onclick: finish }, '그만하기'),
       ),
-      h('div', { class: 'word-card' }, wordFront(word), answer),
+      h('div', { class: reverse ? 'word-card word-card-reverse' : 'word-card' }, reverse ? reverseFront(word) : wordFront(word), answer),
     );
   }
 

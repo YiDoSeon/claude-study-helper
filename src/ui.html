@@ -176,6 +176,13 @@
             <button type="button" id="w-quiz">단어 퀴즈</button>
           </div>
         </div>
+        <div class="card word-limit">
+          <div class="word-limit-row">
+            <label class="word-limit-check"><input type="checkbox" id="w-limit-on" name="w-limit-on"> 하루 새 낱말</label>
+            <input type="number" id="w-limit-count" name="w-limit-count" min="1" max="100" step="1" inputmode="numeric" aria-label="하루 새 낱말 수">
+          </div>
+          <p class="muted small">매일 꾸준히 넣으면 한 달쯤 뒤 하루 카드는 이 수의 5배쯤 돼요.</p>
+        </div>
       </div>
       <div data-pane="list" hidden>
         <div id="w-filter" class="card filter-bar"></div>

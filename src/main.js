@@ -13,7 +13,7 @@ import { isTalk } from './talk.js';
 import { initMemoryList } from './memory-list.js';
 import { initReviewView, renderReviewView } from './views/review-view.js';
 import { initWordsView, renderWordsView, showWordDetail } from './views/words-view.js';
-import { dueCount } from './word-progress.js';
+import { todayCount } from './word-daily.js';
 import { initRecordsView, renderRecordsView, showRecordsDetail } from './views/records-view.js';
 import { initRouter, navigate } from './router.js';
 import { initSettingsView, renderSettingsView } from './views/settings-view.js';
@@ -51,9 +51,9 @@ function updateReviewBadge() {
   badge.hidden = count === 0;
 }
 
-// 「단어」 탭의 배지: 모든 언어에서 오늘 외울 차례인 단어 수.
+// 「단어」 탭의 배지: 모든 언어에서 오늘 외울 차례인 단어 수 (하루 새 낱말 한도를 따른다).
 function updateWordsBadge() {
-  const count = dueCount();
+  const count = todayCount();
   const badge = $('#words-badge');
   badge.textContent = count;
   badge.hidden = count === 0;
@@ -119,6 +119,7 @@ async function init() {
   initWordsView({
     onOpenWord: (id) => navigate({ view: 'words', detail: { kind: 'word', id }, fromList: true }),
     onBack: backToWordsList,
+    onLimitChange: updateWordsBadge,
   });
   initReviewView({
     onStart: (item, opts) => {

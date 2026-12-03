@@ -60,9 +60,20 @@ function openQuiz(words) {
 }
 
 // onOpenWord(id) 는 목록에서 낱말을 눌렀을 때, onBack() 은 상세의 「← 목록으로」 를 눌렀을 때 부른다 (방문 기록은 main.js 가 맡는다).
-export function initWordsView({ onOpenWord, onBack }) {
+// onLimitChange() 는 하루 새 낱말 한도를 바꿨을 때 (탭 배지를 다시 셀 수 있게) 부른다.
+export function initWordsView({ onOpenWord, onBack, onLimitChange = () => {} }) {
   initWordDetail({ onBack });
-  const ctx = { langs: () => chips.get(), busy: () => sessionOpen, openCards, openQuiz, openDetail: onOpenWord };
+  const ctx = {
+    langs: () => chips.get(),
+    busy: () => sessionOpen,
+    openCards,
+    openQuiz,
+    openDetail: onOpenWord,
+    onLimitChange: () => {
+      onLimitChange();
+      renderWordsView();
+    },
+  };
   chips = createLangChips($('#w-langs'), {
     onChange: () => {
       setNote('');

@@ -588,6 +588,13 @@ th, td { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: l
 .lang-chip.on { border-color: var(--accent); background: var(--surface); font-weight: 600; }
 .lang-chip input { display: inline-block; width: auto; margin: 0; }
 .word-due-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.word-limit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.word-limit-check { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+.word-limit-check input { display: inline-block; width: auto; margin: 0; }
+.word-limit-row input[type="number"] { width: 5em; }
+.mistake-note { display: grid; gap: 6px; margin-top: 8px; }
+.mistake-note textarea { width: 100%; }
+.reverse-front { display: grid; gap: 4px; }
 .word-seen { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; }
 .word-row-main strong.word-fade-1 { color: color-mix(in srgb, var(--text) 50%, var(--muted)); }
 .word-row-main strong.word-fade-2 { color: var(--muted); }

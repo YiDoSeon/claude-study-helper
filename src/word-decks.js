@@ -1,5 +1,5 @@
 // 단어장 (낱말 묶음) 과 소속: store 의 decks, deckWords 컬렉션. 화면을 모르는 함수만 둔다.
-// decks: { id, name, kind, at }, kind 는 'manual' 또는 'rule'. 조건 단어장은 rule: { type: 'mistakes', days, count } 를 더 가진다 (판정은 word-rule-decks.js).
+// decks: { id, name, kind, at }, kind 는 'manual' 또는 'rule'. 조건 단어장은 rule: { type: 'mistakes', days, count } 또는 { type: 'commented' } 를 더 가진다 (판정은 word-rule-decks.js).
 // deckWords: { id, deckId, wordId, at, excludedAt? }. excludedAt 은 조건 단어장에서 사용자가 뺀 시각이고, 있으면 (null 이 아니면) 소속으로 치지 않는다.
 // deckWords 의 id 는 항상 newId() 다. 정해진 id 를 쓰면 한 번 뺀 쌍은 삭제 표시가 이겨 다시 넣을 수 없다.
 // 같은 (deckId, wordId) 쌍이 여러 항목이어도 읽을 때 하나로 친다 (두 기기가 따로 넣은 경우).
@@ -13,7 +13,7 @@ export function createDeck(name, now = Date.now()) {
   return put('decks', { id: newId(), name: name.trim(), kind: 'manual', at: now });
 }
 
-// 조건 단어장. rule 은 { type: 'mistakes', days, count }.
+// 조건 단어장. rule 은 { type: 'mistakes', days, count } 또는 { type: 'commented' }.
 export function createRuleDeck(name, rule, now = Date.now()) {
   return put('decks', { id: newId(), name: name.trim(), kind: 'rule', rule: { ...rule }, at: now });
 }
