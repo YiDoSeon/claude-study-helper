@@ -43,7 +43,12 @@ export function renderClozeResult(study) {
 // 돌려주는 값: 문제들 (makeQuestion 의 모양에 sentence, answer, meaning 을 더한 것). 요청이 실패하면 던진다.
 export async function buildClozeQuiz(words) {
   const items = await clozeItemsFor(words);
-  return items.map((it) => ({ ...makeQuestion(it.word, wordsOf(it.word.lang), 'word'), kind: 'cloze', sentence: it.sentence, answer: it.answer, meaning: it.meaning }));
+  // 빈칸에 같이 들어갈 수 있는 낱말 (alsoFits) 은 보기에서 뺀다.
+  return items.map((it) => {
+    const fits = new Set(it.alsoFits ?? []);
+    const pool = wordsOf(it.word.lang).filter((w) => !fits.has(w.word));
+    return { ...makeQuestion(it.word, pool, 'word'), kind: 'cloze', sentence: it.sentence, answer: it.answer, meaning: it.meaning };
+  });
 }
 
 // container 에 문제를 하나씩 그린다. onDone({ right, total }) 은 다 풀거나 그만둘 때 부른다.
