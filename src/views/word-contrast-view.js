@@ -3,6 +3,7 @@
 import { h } from '../dom.js';
 import { get } from '../store.js';
 import { renderMarkdown } from '../markdown.js';
+import { markBlanks } from '../cloze-blank.js';
 
 // `${기록 id}:${문제 번호}` → 고른 쪽 ('a' | 'b')
 const picked = new Map();
@@ -42,7 +43,7 @@ function questionNode(study, q, i) {
     const ok = side === q.answer;
     result.replaceChildren(h('p', { class: ok ? 'verdict correct' : 'verdict wrong' }, ok ? '정답' : '오답'), mdBox('contrast-why', q.why));
   }
-  li.append(mdBox('contrast-sentence', q.sentence), h('div', { class: 'actions compact' }, ...buttons), result);
+  li.append(markBlanks(mdBox('contrast-sentence', q.sentence)), h('div', { class: 'actions compact' }, ...buttons), result);
   show();
   return li;
 }

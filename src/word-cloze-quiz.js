@@ -5,6 +5,7 @@ import { renderMarkdown } from './markdown.js';
 import { canSpeak, speakButton } from './speech.js';
 import { wordsOf } from './words.js';
 import { BLANK } from './word-cloze-prompts.js';
+import { markBlanks } from './cloze-blank.js';
 import { clozeItemsFor } from './word-cloze-store.js';
 import { makeQuestion, applyAnswer, quizFinishNodes } from './word-quiz.js';
 import { createMistakeNote } from './views/word-mistake-note.js';
@@ -19,7 +20,7 @@ const filled = (sentence, answer) => sentence.replace(BLANK, () => answer);
 function mdBox(cls, text, lang) {
   const el = h('div', { class: `md ${cls}`, lang: lang ?? null });
   renderMarkdown(el, text);
-  return el;
+  return markBlanks(el);
 }
 
 // 학습 기록 줄의 요약: 문장 (요약 길이는 기록 탭이 자른다).

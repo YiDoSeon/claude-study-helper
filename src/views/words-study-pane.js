@@ -86,13 +86,22 @@ export function createStudyPane(ctx) {
     renderMnemonic();
   }
 
-  // 오늘 차례의 앞 10개로 문장을 만든다. 언어마다 따로 만들 수 없어 오늘 차례 첫 낱말과 같은 언어의 낱말만 쓴다.
+  // 문장에 쓸 낱말: 오늘 차례, 없으면 오늘 본 낱말, 그것도 없으면 고른 언어의 단어장 전체. label 은 버튼 글이다.
+  function sentenceSource(all, now = Date.now()) {
+    const queue = todayQueue(all, now);
+    if (queue.length) return { words: queue, label: '오늘 외울 낱말로 문장 만들기' };
+    const seen = seenToday(all, now);
+    if (seen.length) return { words: seen, label: '오늘 본 낱말로 문장 만들기' };
+    return { words: all, label: '단어장 낱말로 문장 만들기' };
+  }
+
+  // 앞 10개로 문장을 만든다. 언어마다 따로 만들 수 없어 첫 낱말과 같은 언어의 낱말만 쓴다.
   const sentenceBox = createSentenceBox();
   $('#w-sentence-host').replaceChildren(sentenceBox.node);
   function startSentences() {
-    const queue = todayQueue(pick());
-    if (!queue.length) return;
-    sentenceBox.open(pickStudyWords(queue.filter((w) => w.lang === queue[0].lang)).words);
+    const { words } = sentenceSource(pick());
+    if (!words.length) return;
+    sentenceBox.open(pickStudyWords(words.filter((w) => w.lang === words[0].lang)).words);
   }
 
   function render() {
@@ -105,7 +114,9 @@ export function createStudyPane(ctx) {
     $('#w-cards').disabled = busy || all.length === 0;
     $('#w-quiz').disabled = busy || all.length === 0;
     $('#w-cloze').disabled = busy || all.length === 0;
-    $('#w-sentence-btn').disabled = plan.queue.length === 0;
+    const source = sentenceSource(all, now);
+    $('#w-sentence-btn').textContent = source.label;
+    $('#w-sentence-btn').disabled = source.words.length === 0;
     // 날짜 줄은 새 낱말을 빼고 센다. 오늘 줄에 들어갈 새 낱말은 따로 「새 낱말 X개」 줄로 보인다.
     const days = dueByDay(all, now);
     const rows = days.map((g) => ({ attr: { 'data-day': g.day }, text: dayLabel(g.day, g.words.length, now), words: g.words }));

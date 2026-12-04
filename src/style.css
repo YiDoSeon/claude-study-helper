@@ -685,6 +685,8 @@ th, td { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: l
 .expand-note p, .cloze-sentence p { margin: 0; }
 .cloze-sentence { text-align: center; font-size: 1.15rem; margin: 12px 0; }
 .cloze-sentence strong { color: var(--accent, inherit); }
+/* 빈칸 하나 (cloze-blank.js): 답 길이와 상관없이 같은 폭의 밑줄. */
+.cloze-blank { display: inline-block; width: 3.5em; height: 1em; margin: 0 2px; border-bottom: 2px solid currentColor; vertical-align: baseline; }
 .cloze-filled { display: flex; justify-content: center; align-items: baseline; gap: 6px; }
 .cloze-meaning { text-align: center; margin: 2px 0 8px; }
 
