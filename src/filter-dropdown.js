@@ -14,6 +14,12 @@ export function createDropdown(name) {
   const text = h('span', {}, '전체');
   const body = h('div', { class: 'filter-multi-body' });
   const el = h('details', { class: 'filter-multi', 'data-filter': name }, h('summary', {}, text), body);
+  // 펼친 목록은 칸 아래에 떠서 칸보다 넓어질 수 있다. 화면 오른쪽을 넘으면 칸의 오른쪽 끝에 맞춘다.
+  el.addEventListener('toggle', () => {
+    el.classList.remove('align-right');
+    if (!el.open) return;
+    if (body.getBoundingClientRect().right > document.documentElement.clientWidth - 8) el.classList.add('align-right');
+  });
   // 칸 밖을 누르면 접는다.
   document.addEventListener('click', (event) => {
     if (el.open && !el.contains(event.target)) el.open = false;
