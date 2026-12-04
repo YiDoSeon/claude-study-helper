@@ -1,4 +1,5 @@
 // 「단어」 화면의 카드로 외우기: 앞면은 낱말과 🔊, 「뜻 보기」 를 누르면 읽는 법·뜻·예문, 「알았어요 / 몰랐어요」 로 넘긴다.
+// 앞면에서 바로 「알았어요」 (넘김) 나 「몰랐어요」 (뒷면을 보인 뒤 「다음」) 를 누를 수도 있다. 단축키: Space·Enter 뜻 보기·다음, ← 몰랐어요, → 알았어요.
 // 몰랐던 카드는 이번 차례 끝에 한 번 더 나온다. 카드를 넘길 때는 API 를 부르지 않는다.
 // 단계가 2 이상 짝수 (2, 4, 6) 인 낱말은 뒤 방향 카드다: 앞면에 뜻을 보이고, 「낱말 보기」 를 누르면 낱말·읽는 법·예문을 보인다.
 import { h } from './dom.js';
@@ -6,6 +7,7 @@ import { renderMarkdown } from './markdown.js';
 import { canSpeak, speakButton } from './speech.js';
 import { markKnown, markForgot, progressOf } from './word-progress.js';
 import { latestMnemonic } from './word-studies.js';
+import { createKeyMap } from './session-keys.js';
 
 export const isReverseStep = (step) => step >= 2 && step % 2 === 0;
 
@@ -61,10 +63,18 @@ export function runCards(container, words, { onDone }) {
   let known = 0;
   let forgot = 0;
 
+  // 지금 화면에서 단축키가 할 일: { Enter (Space 도), ArrowLeft, ArrowRight } → 함수
+  const keys = createKeyMap(container);
+
   function finish() {
+    const close = () => {
+      keys.unbind();
+      onDone({ known, forgot });
+    };
+    keys.set({ Enter: close });
     container.replaceChildren(
       h('p', {}, `다 봤어요. 알았어요 ${known}개, 몰랐어요 ${forgot}개.`),
-      h('div', { class: 'actions' }, h('button', { type: 'button', class: 'primary', onclick: () => onDone({ known, forgot }) }, '닫기')),
+      h('div', { class: 'actions' }, h('button', { type: 'button', class: 'primary', onclick: close }, '닫기')),
     );
   }
 
@@ -76,9 +86,9 @@ export function runCards(container, words, { onDone }) {
     }
     const answer = h('div', { class: 'word-answer-area' });
     const reverse = isReverseStep(progressOf(word).step);
-    const reveal = h('button', { type: 'button', class: 'primary word-reveal' }, reverse ? '낱말 보기' : '뜻 보기');
-    const decide = (ok) => {
-      // 진도는 mark 함수가 저장소에서 읽으므로, 한 번 더 나온 카드도 앞에서 「몰랐어요」 로 바뀐 값에서 이어진다.
+    const back = () => (reverse ? reverseBack(word) : wordBack(word));
+    // 진도는 mark 함수가 저장소에서 읽으므로, 한 번 더 나온 카드도 앞에서 「몰랐어요」 로 바뀐 값에서 이어진다.
+    const record = (ok) => {
       if (ok) {
         markKnown(word);
         known += 1;
@@ -90,11 +100,16 @@ export function runCards(container, words, { onDone }) {
           queue.push(word);
         }
       }
+    };
+    const decide = (ok) => {
+      record(ok);
       show();
     };
-    reveal.addEventListener('click', () => {
+    // 뜻을 본 뒤: 「몰랐어요 / 알았어요」 로 정한다.
+    const reveal = () => {
+      keys.set({ ArrowLeft: () => decide(false), ArrowRight: () => decide(true) });
       answer.replaceChildren(
-        reverse ? reverseBack(word) : wordBack(word),
+        back(),
         h(
           'div',
           { class: 'actions word-decide' },
@@ -102,8 +117,24 @@ export function runCards(container, words, { onDone }) {
           h('button', { type: 'button', class: 'primary', onclick: () => decide(true) }, '알았어요'),
         ),
       );
-    });
-    answer.append(reveal);
+    };
+    // 앞면에서 「몰랐어요」: 기록하고 뒷면을 보인 뒤 「다음」 으로 넘긴다.
+    const forgotFromFront = () => {
+      record(false);
+      keys.set({ Enter: show, ArrowRight: show });
+      answer.replaceChildren(back(), h('div', { class: 'actions word-decide' }, h('button', { type: 'button', class: 'primary word-next', onclick: show }, '다음')));
+    };
+    keys.set({ Enter: reveal, ArrowLeft: forgotFromFront, ArrowRight: () => decide(true) });
+    answer.append(
+      h(
+        'div',
+        { class: 'actions word-decide word-front-actions' },
+        h('button', { type: 'button', class: 'word-forgot', onclick: forgotFromFront }, '몰랐어요'),
+        h('button', { type: 'button', class: 'word-reveal', onclick: reveal }, reverse ? '낱말 보기' : '뜻 보기'),
+        h('button', { type: 'button', class: 'primary word-known', onclick: () => decide(true) }, '알았어요'),
+      ),
+      h('p', { class: 'muted small key-hint' }, `← 몰랐어요 · Space ${reverse ? '낱말 보기' : '뜻 보기'} · → 알았어요`),
+    );
     container.replaceChildren(
       h(
         'div',

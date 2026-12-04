@@ -685,6 +685,10 @@ th, td { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: l
 .expand-note p, .cloze-sentence p { margin: 0; }
 .cloze-sentence { text-align: center; font-size: 1.15rem; margin: 12px 0; }
 .cloze-sentence strong { color: var(--accent, inherit); }
+/* 카드·퀴즈의 단축키 안내 (session-keys.js): 키보드가 없을 법한 터치 기기에서는 숨긴다. */
+.key-hint { text-align: center; margin: 8px 0 0; }
+@media (hover: none), (pointer: coarse) { .key-hint { display: none; } }
+.word-front-actions { justify-content: center; }
 /* 빈칸 하나 (cloze-blank.js): 답 길이와 상관없이 같은 폭의 밑줄. */
 .cloze-blank { display: inline-block; width: 3.5em; height: 1em; margin: 0 2px; border-bottom: 2px solid currentColor; vertical-align: baseline; }
 .cloze-filled { display: flex; justify-content: center; align-items: baseline; gap: 6px; }

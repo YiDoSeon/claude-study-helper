@@ -9,6 +9,7 @@ import { markBlanks } from './cloze-blank.js';
 import { clozeItemsFor } from './word-cloze-store.js';
 import { makeQuestion, applyAnswer, quizFinishNodes } from './word-quiz.js';
 import { createMistakeNote } from './views/word-mistake-note.js';
+import { createKeyMap } from './session-keys.js';
 
 export const CLOZE_SIZE = 10;
 
@@ -49,9 +50,16 @@ export async function buildClozeQuiz(words) {
 export function runClozeQuiz(container, questions, { onDone }) {
   let index = 0;
   let right = 0;
+  // 단축키: 답하기 전에는 1~4 로 보기 고르기, 답한 뒤와 끝 화면에서는 Enter·Space 로 다음.
+  const keys = createKeyMap(container);
+  const done = (result) => {
+    keys.unbind();
+    onDone(result);
+  };
 
   function finish() {
-    container.replaceChildren(...quizFinishNodes({ total: questions.length, answered: index, right, onDone }));
+    keys.set({ Enter: () => done({ right, total: index }) });
+    container.replaceChildren(...quizFinishNodes({ total: questions.length, answered: index, right, onDone: done }));
   }
 
   function show() {
@@ -76,6 +84,7 @@ export function runClozeQuiz(container, questions, { onDone }) {
         b.classList.toggle('wrong', n === i && !ok);
       }
       index += 1;
+      keys.set({ Enter: show });
       result.replaceChildren(
         h('p', { class: ok ? 'verdict correct' : 'verdict wrong' }, ok ? '정답' : '오답'),
         h('div', { class: 'cloze-filled' }, mdBox('cloze-sentence', emphasized(q.sentence, q.answer), word.lang), canSpeak() ? speakButton(filled(q.sentence, q.answer), word.lang) : ''),
@@ -85,6 +94,7 @@ export function runClozeQuiz(container, questions, { onDone }) {
         h('div', { class: 'actions' }, h('button', { type: 'button', class: 'primary', onclick: show }, index < questions.length ? '다음' : '결과 보기')),
       );
     }
+    keys.set(Object.fromEntries(buttons.map((_, i) => [String(i + 1), () => answer(i)])));
     container.replaceChildren(
       h(
         'div',
@@ -96,6 +106,7 @@ export function runClozeQuiz(container, questions, { onDone }) {
       mdBox('cloze-sentence cloze-stem', emphasized(q.sentence), word.lang),
       h('div', { class: 'choices' }, ...buttons),
       result,
+      h('p', { class: 'muted small key-hint' }, '1~4 보기 고르기 · Enter 다음'),
     );
   }
 

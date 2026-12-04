@@ -10,6 +10,7 @@ import { recordMistake } from './word-mistakes.js';
 import { decksOfWord, wordIdsInDeck } from './word-decks.js';
 import { partnersOf } from './word-confusions.js';
 import { createMistakeNote } from './views/word-mistake-note.js';
+import { createKeyMap } from './session-keys.js';
 
 export const QUIZ_SIZE = 10;
 export const MIN_WORDS = 4;
@@ -120,9 +121,16 @@ export function quizFinishNodes({ total, answered, right, onDone }) {
 export function runQuiz(container, questions, { onDone }) {
   let index = 0;
   let right = 0;
+  // 단축키: 답하기 전에는 1~4 로 보기 고르기, 답한 뒤와 끝 화면에서는 Enter·Space 로 다음.
+  const keys = createKeyMap(container);
+  const done = (result) => {
+    keys.unbind();
+    onDone(result);
+  };
 
   function finish() {
-    container.replaceChildren(...quizFinishNodes({ total: questions.length, answered: index, right, onDone }));
+    keys.set({ Enter: () => done({ right, total: index }) });
+    container.replaceChildren(...quizFinishNodes({ total: questions.length, answered: index, right, onDone: done }));
   }
 
   function show() {
@@ -158,6 +166,7 @@ export function runQuiz(container, questions, { onDone }) {
         b.classList.toggle('wrong', n === i && !ok);
       }
       index += 1;
+      keys.set({ Enter: show });
       result.replaceChildren(
         h('p', { class: ok ? 'verdict correct' : 'verdict wrong' }, ok ? '정답' : '오답'),
         h('p', {}, h('span', { lang: word.lang }, word.word), word.reading ? ` (${word.reading})` : '', ` : ${word.meaning}`, canSpeak() ? speakButton(word.word, word.lang) : ''),
@@ -165,6 +174,7 @@ export function runQuiz(container, questions, { onDone }) {
         h('div', { class: 'actions' }, h('button', { type: 'button', class: 'primary', onclick: show }, index < questions.length ? '다음' : '결과 보기')),
       );
     }
+    keys.set(Object.fromEntries(buttons.map((_, i) => [String(i + 1), () => answer(i)])));
     container.replaceChildren(
       h(
         'div',
@@ -176,6 +186,7 @@ export function runQuiz(container, questions, { onDone }) {
       stem,
       h('div', { class: 'choices' }, ...buttons),
       result,
+      h('p', { class: 'muted small key-hint' }, '1~4 보기 고르기 · Enter 다음'),
     );
     if (q.kind === 'listen') speak(word.word, word.lang);
   }
