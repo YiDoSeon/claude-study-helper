@@ -726,3 +726,11 @@ rt { font-size: 0.5em; font-weight: 400; color: var(--muted); }
 .kana-sound { color: var(--muted); white-space: nowrap; }
 .kana-stem { font-size: 3rem; }
 .kana-answer { font-size: 1.4rem; font-weight: 700; }
+
+/* 듣기 훈련 (listen-quiz.js, views/words-listen-card.js) */
+#w-listen-options .lang-chips { margin-bottom: 6px; }
+.listen-replay { justify-content: center; }
+.dictation-input { width: 100%; font-size: 1.1rem; }
+.dictation-answer mark { background: var(--bad-bg); color: inherit; border-bottom: 2px solid var(--bad); }
+.listen-text { font-size: 1.1rem; font-weight: 600; }
+.listen-sentences li { margin: 4px 0; }

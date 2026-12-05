@@ -2,7 +2,7 @@
 // 학습 기록의 cloze 요약과 결과 그리기도 여기 있다. 모델이 쓴 문장은 renderMarkdown 으로만 넣는다 (빈칸과 답은 ** 로 강조한다).
 import { h } from './dom.js';
 import { renderMarkdown } from './markdown.js';
-import { canSpeak, speakButton } from './speech.js';
+import { canSpeak, speak, speakButton } from './speech.js';
 import { wordsOf } from './words.js';
 import { BLANK } from './word-cloze-prompts.js';
 import { markBlanks } from './cloze-blank.js';
@@ -10,6 +10,7 @@ import { clozeItemsFor } from './word-cloze-store.js';
 import { makeQuestion, applyAnswer, quizFinishNodes } from './word-quiz.js';
 import { createMistakeNote } from './views/word-mistake-note.js';
 import { createKeyMap } from './session-keys.js';
+import { replayKeys, replayRow } from './listen-replay.js';
 
 export const CLOZE_SIZE = 10;
 
@@ -52,7 +53,8 @@ export async function buildClozeQuiz(words) {
 }
 
 // container 에 문제를 하나씩 그린다. onDone({ right, total }) 은 다 풀거나 그만둘 때 부른다.
-export function runClozeQuiz(container, questions, { onDone }) {
+// listen 이 true 면 듣기 훈련의 「듣고 빈칸 낱말 고르기」 다: 빈칸을 채운 문장을 읽어 주고 다시 듣기 (↑)·느리게 (↓) 를 둔다. 오답 기록 종류는 listen-cloze.
+export function runClozeQuiz(container, questions, { onDone, listen = false }) {
   let index = 0;
   let right = 0;
   // 단축키: 답하기 전에는 1~4 로 보기 고르기, 답한 뒤와 끝 화면에서는 Enter·Space 로 다음.
@@ -74,6 +76,8 @@ export function runClozeQuiz(container, questions, { onDone }) {
       return;
     }
     const { word } = q;
+    const spoken = filled(q.sentence, q.answer);
+    const heard = listen ? replayKeys(spoken, word.lang) : {};
     const result = h('div', { class: 'word-quiz-result' });
     const buttons = q.choices.map((text, i) =>
       h('button', { type: 'button', class: 'choice', 'data-index': i, lang: word.lang, onclick: () => answer(i) }, `${i + 1}. ${text}`),
@@ -81,7 +85,7 @@ export function runClozeQuiz(container, questions, { onDone }) {
     function answer(i) {
       const ok = i === q.answerIndex;
       if (ok) right += 1;
-      const mistake = applyAnswer(word, ok, { kind: 'cloze', chosenWordId: q.choiceIds[i] });
+      const mistake = applyAnswer(word, ok, { kind: listen ? 'listen-cloze' : 'cloze', chosenWordId: q.choiceIds[i] });
       for (const b of buttons) {
         const n = Number(b.dataset.index);
         b.disabled = true;
@@ -89,7 +93,7 @@ export function runClozeQuiz(container, questions, { onDone }) {
         b.classList.toggle('wrong', n === i && !ok);
       }
       index += 1;
-      keys.set({ Enter: show });
+      keys.set({ Enter: show, ...heard });
       result.replaceChildren(
         h('p', { class: ok ? 'verdict correct' : 'verdict wrong' }, ok ? '정답' : '오답'),
         h('div', { class: 'cloze-filled' }, mdBox('cloze-sentence', emphasized(q.sentence, q.answer), word.lang), canSpeak() ? speakButton(filled(q.sentence, q.answer), word.lang) : ''),
@@ -99,7 +103,7 @@ export function runClozeQuiz(container, questions, { onDone }) {
         h('div', { class: 'actions' }, h('button', { type: 'button', class: 'primary', onclick: show }, index < questions.length ? '다음' : '결과 보기')),
       );
     }
-    keys.set(Object.fromEntries(buttons.map((_, i) => [String(i + 1), () => answer(i)])));
+    keys.set({ ...Object.fromEntries(buttons.map((_, i) => [String(i + 1), () => answer(i)])), ...heard });
     container.replaceChildren(
       h(
         'div',
@@ -107,12 +111,14 @@ export function runClozeQuiz(container, questions, { onDone }) {
         h('span', { class: 'muted small' }, `${index + 1} / ${questions.length}`),
         h('button', { type: 'button', class: 'link', onclick: finish }, '그만하기'),
       ),
-      h('p', { class: 'word-quiz-prompt' }, '빈칸에 들어갈 낱말은?'),
+      h('p', { class: 'word-quiz-prompt' }, listen ? '들은 문장의 빈칸 낱말은?' : '빈칸에 들어갈 낱말은?'),
+      listen ? replayRow(spoken, word.lang) : '',
       mdBox('cloze-sentence cloze-stem', emphasized(q.sentence), word.lang),
       h('div', { class: 'choices' }, ...buttons),
       result,
-      h('p', { class: 'muted small key-hint' }, '1~4 보기 고르기 · Enter 다음'),
+      h('p', { class: 'muted small key-hint' }, listen ? '↑ 다시 듣기 · ↓ 느리게 · 1~4 보기 고르기 · Enter 다음' : '1~4 보기 고르기 · Enter 다음'),
     );
+    if (listen) speak(spoken, word.lang);
   }
 
   show();

@@ -12,6 +12,7 @@ export const STUDY_KINDS = {
   cloze: '빈칸 문제',
   analysis: '오답 분석',
   kanji: '한자 풀이',
+  listening: '듣기 문장',
 };
 
 export function addStudy({ kind, wordIds, lang, input, result }, now = Date.now()) {

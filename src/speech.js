@@ -1,14 +1,15 @@
 // 발음 듣기: 모델 글의 {{언어코드:글}} 표시를 🔊 버튼으로 바꾸고, 브라우저 음성 합성 (speechSynthesis) 으로 읽는다.
 // 표시를 쓰는 규칙은 language-prompts.js 의 SPEECH_RULES 에 있다.
 import { h } from './dom.js';
+import { speechRate } from './speech-rate.js';
 
 const LOCALES = { en: 'en-US', ja: 'ja-JP', zh: 'zh-CN', ko: 'ko-KR' };
 const MARK = /\{\{(en|ja|zh|ko):([^{}\n]+?)\}\}/g;
 
 export const canSpeak = () => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
 
-// 기기에 그 언어 목소리가 있으면 그 목소리로, 없으면 lang 만 정해 브라우저에 맡긴다.
-export function speak(text, lang) {
+// 기기에 그 언어 목소리가 있으면 그 목소리로, 없으면 lang 만 정해 브라우저에 맡긴다. 속도는 rate, 없으면 고른 속도 (speech-rate.js).
+export function speak(text, lang, { rate } = {}) {
   if (!canSpeak()) return;
   speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
@@ -17,7 +18,7 @@ export function speak(text, lang) {
   const voice =
     voices.find((v) => v.lang.replace('_', '-') === utterance.lang) ?? voices.find((v) => v.lang.startsWith(lang));
   if (voice) utterance.voice = voice;
-  utterance.rate = 0.9;
+  utterance.rate = rate ?? speechRate();
   speechSynthesis.speak(utterance);
 }
 

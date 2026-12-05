@@ -22,7 +22,7 @@ import { createExpandBox } from './word-expand.js';
 import { studyRowNode } from './words-studies-pane.js';
 import { studiesOf } from '../word-studies.js';
 
-const KIND_LABEL = { meaning: '뜻 고르기', word: '낱말 고르기', listen: '듣고 고르기', reading: '읽는 법 고르기', cloze: '빈칸 채우기' };
+const KIND_LABEL = { meaning: '뜻 고르기', word: '낱말 고르기', listen: '듣고 고르기', reading: '읽는 법 고르기', cloze: '빈칸 채우기', 'hear-meaning': '문장 듣고 뜻', dictation: '받아쓰기', 'listen-cloze': '듣고 빈칸' };
 const day = (ms) => formatDate(ms).split(' ')[0];
 
 let onBackToList = () => {};

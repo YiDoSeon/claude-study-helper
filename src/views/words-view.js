@@ -15,6 +15,8 @@ import { createFetchPane } from './words-fetch-pane.js';
 import { createStudiesPane } from './words-studies-pane.js';
 import { setAnalysisActions } from './word-analysis.js';
 import { createKanaPane } from './kana-pane.js';
+import { buildListenQuiz, runListenQuiz } from '../listen-quiz.js';
+import { listenKind } from './words-listen-card.js';
 
 let sessionOpen = false; // 카드나 퀴즈를 하는 중이면 화면을 다시 그려도 세션은 그대로 둔다.
 let clozeLoading = false; // 빈칸 문제를 만드는 중이다.
@@ -70,7 +72,8 @@ function openQuiz(words) {
 }
 
 // 빈칸 퀴즈: words 중 같은 언어 낱말이 MIN_WORDS 개 이상인 것의 앞 CLOZE_SIZE 개로 낸다. 문제를 만드는 동안은 다른 세션을 못 연다.
-async function openCloze(words) {
+// listen 이 true 면 듣기 훈련의 「듣고 빈칸 낱말 고르기」 로 낸다.
+async function openCloze(words, { listen = false } = {}) {
   if (clozeLoading) return;
   const targets = quizableWords(words).slice(0, CLOZE_SIZE);
   if (!targets.length) {
@@ -90,7 +93,22 @@ async function openCloze(words) {
     clozeLoading = false;
     renderWordsView();
   }
-  if (questions.length) openSession((box, close) => runClozeQuiz(box, questions, { onDone: close }));
+  if (questions.length) openSession((box, close) => runClozeQuiz(box, questions, { onDone: close, listen }));
+}
+
+// 듣기 훈련: 고른 종류 (listenKind) 로 낸다. 빈칸 낱말은 빈칸 퀴즈의 듣기 모드다.
+function openListen(words) {
+  const kind = listenKind();
+  if (kind === 'cloze') {
+    openCloze(words, { listen: true });
+    return;
+  }
+  const questions = buildListenQuiz(words, kind);
+  if (!questions.length) {
+    setNote('뜻 고르기에 쓸 문장이 모자라요. 「듣기 훈련」 칸에서 듣기 문장을 받거나, 받아쓰기를 골라 주세요.');
+    return;
+  }
+  openSession((box, close) => runListenQuiz(box, questions, { onDone: close }));
 }
 
 // onOpenWord(id) 는 목록에서 낱말을 눌렀을 때, onBack() 은 상세의 「← 목록으로」 를 눌렀을 때 부른다 (방문 기록은 main.js 가 맡는다).
@@ -105,6 +123,7 @@ export function initWordsView({ onOpenWord, onBack, onLimitChange = () => {} }) 
     openCards,
     openQuiz,
     openCloze,
+    openListen,
     openDetail: onOpenWord,
     onLimitChange: () => {
       onLimitChange();

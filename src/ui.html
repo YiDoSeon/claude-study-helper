@@ -177,6 +177,7 @@
             <button type="button" id="w-cards" class="primary">카드로 외우기</button>
             <button type="button" id="w-quiz">단어 퀴즈</button>
             <button type="button" id="w-cloze">빈칸 퀴즈</button>
+            <button type="button" id="w-listen">듣기 훈련</button>
           </div>
         </div>
         <div id="w-mnemonic" class="card" hidden>
@@ -187,6 +188,13 @@
           <button type="button" id="w-kanji-btn"></button>
           <p class="muted small">한자마다 뜻과 음 (예: 食 먹을 식) 을 받고, 예문 한자 위에 읽는 법을 붙여요. 카드 뒷면과 퀴즈 정답 화면에 보여요.</p>
           <p id="w-kanji-status" class="status small" hidden></p>
+        </div>
+        <div id="w-listen-card" class="card">
+          <h3>듣기 훈련</h3>
+          <div id="w-listen-options"></div>
+          <p class="muted small">예문, 받은 듣기 문장, 빈칸 문제의 문장을 글 없이 들려줘요. 틀린 것은 오답 기록에 남고 단계는 바꾸지 않아요 (빈칸 낱말은 빈칸 퀴즈처럼 단계가 바뀌어요).</p>
+          <div class="actions compact"><button type="button" id="w-listen-make"></button></div>
+          <p id="w-listen-status" class="status small" hidden></p>
         </div>
         <div id="w-sentences" class="card">
           <button type="button" id="w-sentence-btn">오늘 외울 낱말로 문장 만들기</button>
@@ -220,6 +228,7 @@
             <button type="button" id="w-list-cards">이 결과로 카드</button>
             <button type="button" id="w-list-quiz">이 결과로 퀴즈</button>
             <button type="button" id="w-list-cloze">이 결과로 빈칸 퀴즈</button>
+            <button type="button" id="w-list-listen">이 결과로 듣기 훈련</button>
           </div>
         </div>
       </div>

@@ -1,4 +1,4 @@
-// 「단어」 화면의 「외우기」 탭: 오늘 외울 단어 수, 새 낱말 줄과 복습 예정일별 개수, 카드·퀴즈 시작, 오늘 본 낱말 다시 보기, 자주 잊는 낱말의 기억 고리 만들기, 일본어 한자 풀이 받기와 후리가나 설정.
+// 「단어」 화면의 「외우기」 탭: 오늘 외울 단어 수, 새 낱말 줄과 복습 예정일별 개수, 카드·퀴즈 시작, 오늘 본 낱말 다시 보기, 자주 잊는 낱말의 기억 고리 만들기, 일본어 한자 풀이 받기와 후리가나 설정, 듣기 훈련.
 // 오늘 외울 낱말은 하루 새 낱말 한도를 따른다 (word-daily.js).
 import { $, h } from '../dom.js';
 import { progressOf, dueByDay, seenToday, dayStart } from '../word-progress.js';
@@ -11,10 +11,12 @@ import { describeError } from '../api.js';
 import { forgetfulWithoutMnemonic, makeAndStoreMnemonics } from './word-mnemonic.js';
 import { createKanjiCard } from './words-kanji-card.js';
 import { createFuriganaToggle } from './words-furigana-toggle.js';
+import { createListenCard } from './words-listen-card.js';
+import { canSpeak } from '../speech.js';
 
 const PREVIEW = 20;
 
-// ctx: { langs(), busy(), openCards(words, note), openQuiz(words), openCloze(words), onLimitChange() }
+// ctx: { langs(), busy(), openCards(words, note), openQuiz(words), openCloze(words), openListen(words), onLimitChange() }
 export function createStudyPane(ctx) {
   const pick = () => wordsOfLangs(ctx.langs());
 
@@ -55,6 +57,14 @@ export function createStudyPane(ctx) {
     const all = pick();
     const queue = todayPlan(all).queue;
     ctx.openCloze(queue.length ? queue : [...all].sort((a, b) => progressOf(a).step - progressOf(b).step));
+  }
+
+  // 듣기 훈련: 오늘 차례를 먼저, 그 뒤에 단계가 낮은 낱말 순으로 넘긴다 (문장이 없는 낱말은 듣기 훈련이 건너뛴다).
+  function startListen() {
+    const all = pick();
+    const queue = todayPlan(all).queue;
+    const ids = new Set(queue.map((w) => w.id));
+    ctx.openListen([...queue, ...all.filter((w) => !ids.has(w.id)).sort((a, b) => progressOf(a).step - progressOf(b).step)]);
   }
 
   // 자주 잊는 낱말 (lapses 3 이상) 중 기억 고리가 없는 것을 한꺼번에 만든다. 결과 글은 다시 그려도 남는다.
@@ -116,6 +126,7 @@ export function createStudyPane(ctx) {
     $('#w-cards').disabled = busy || all.length === 0;
     $('#w-quiz').disabled = busy || all.length === 0;
     $('#w-cloze').disabled = busy || all.length === 0;
+    $('#w-listen').disabled = busy || all.length === 0 || !canSpeak();
     const source = sentenceSource(all, now);
     $('#w-sentence-btn').textContent = source.label;
     $('#w-sentence-btn').disabled = source.words.length === 0;
@@ -148,16 +159,19 @@ export function createStudyPane(ctx) {
   $('#w-cards').addEventListener('click', startCards);
   $('#w-quiz').addEventListener('click', startQuiz);
   $('#w-cloze').addEventListener('click', startCloze);
+  $('#w-listen').addEventListener('click', startListen);
   $('#w-mnemonic-btn').addEventListener('click', makeMnemonicsNow);
   $('#w-sentence-btn').addEventListener('click', startSentences);
   const limitField = createLimitField({ onChange: ctx.onLimitChange });
   const kanjiCard = createKanjiCard({ words: pick });
   const furiganaToggle = createFuriganaToggle({ langs: ctx.langs });
+  const listenCard = createListenCard({ words: pick });
   return {
     render() {
       limitField.refresh();
       kanjiCard.render();
       furiganaToggle.render();
+      listenCard.render();
       render();
     },
   };
