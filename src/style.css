@@ -304,6 +304,16 @@ span.file-chip-name { padding: 4px 8px; font-size: 0.85rem; }
 .file-thumb { display: block; max-height: 64px; max-width: 120px; border-radius: 6px; }
 .file-chip-image.open .file-thumb { max-height: 70vh; max-width: min(100%, 640px); }
 .file-chip.image:has(.open) { max-width: 100%; }
+/* 파일을 끄는 동안 화면 전체에 띄우는 안내 막 (attach-drop.js). 놓기는 문서가 받으므로 막은 포인터를 받지 않는다. */
+.drop-overlay {
+  position: fixed; inset: 8px; z-index: 1000; pointer-events: none;
+  display: flex; align-items: center; justify-content: center;
+  border: 3px dashed var(--accent); border-radius: var(--radius);
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+}
+.drop-overlay.blocked { border-color: var(--muted); }
+.drop-overlay-text { margin: 0; padding: 12px 20px; border-radius: 8px; background: var(--surface); font-weight: 600; text-align: center; }
+.drop-overlay.blocked .drop-overlay-text { color: var(--muted); font-weight: 400; }
 .chat-dock .actions { flex-wrap: nowrap; margin-top: 6px; }
 .chat-dock .actions button { min-height: 40px; padding: 4px 12px; min-width: 0; font-size: 0.9rem; }
 button.confirming { background: var(--warn-bg); color: var(--warn); border-color: var(--warn); }

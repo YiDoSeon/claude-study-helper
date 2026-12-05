@@ -1,5 +1,7 @@
-// 대화 입력 칸의 파일 붙이기: 📎 버튼, 붙여넣기·끌어 놓기, 보낼 파일 칩 목록. 묻기·대화·더 물어보기 입력 칸이 같이 쓴다.
+// 대화 입력 칸의 파일 붙이기: 📎 버튼, 붙여넣기, 보낼 파일 칩 목록. 묻기·대화·더 물어보기 입력 칸이 같이 쓴다.
+// 끌어 놓기는 attach-drop.js 가 화면 전체에서 받아 이 칸에 넘긴다.
 import { h } from './dom.js';
+import { registerDropTarget } from './attach-drop.js';
 import { MAX_FILES } from './attachments.js';
 import { ACCEPT, readAttachment } from './attachment-read.js';
 import { fileChips } from './attach-chips.js';
@@ -75,14 +77,8 @@ export function attachPicker(form, textarea) {
     event.preventDefault();
     add(pasted);
   });
-  form.addEventListener('dragover', (event) => {
-    if ([...(event.dataTransfer?.types ?? [])].includes('Files')) event.preventDefault();
-  });
-  form.addEventListener('drop', (event) => {
-    if (!event.dataTransfer?.files?.length) return;
-    event.preventDefault();
-    add(event.dataTransfer.files);
-  });
+  // 끌어 놓기는 화면 전체에서 받는다 (attach-drop.js). 이 칸이 보일 때 놓은 파일이 여기에 붙는다.
+  registerDropTarget({ form, add, focus: () => textarea.focus() });
 
   // 📎 는 보내기 버튼 뒤에 넣고 CSS order 로 앞에 보인다. 그래야 form 의 첫 버튼이 계속 보내기 버튼이다.
   form.querySelector('button[type="submit"]').after(button);
