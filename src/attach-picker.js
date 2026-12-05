@@ -1,7 +1,9 @@
-// 대화 입력 칸의 파일 붙이기: 📎 버튼, 붙여넣기, 보낼 파일 칩 목록. 묻기·대화·더 물어보기 입력 칸이 같이 쓴다.
-// 끌어 놓기는 attach-drop.js 가 화면 전체에서 받아 이 칸에 넘긴다.
+// 대화 입력 칸의 파일 붙이기: 📎 버튼, 보낼 파일 칩 목록. 묻기·대화·더 물어보기 입력 칸이 같이 쓴다.
+// 끌어 놓기 (attach-drop.js) 와 붙여넣기 (attach-paste.js) 는 화면 전체에서 받아 이 칸에 넘긴다.
 import { h } from './dom.js';
-import { registerDropTarget } from './attach-drop.js';
+import { registerAttachTarget } from './attach-targets.js';
+import { installDropHandler } from './attach-drop.js';
+import { installPasteHandler } from './attach-paste.js';
 import { MAX_FILES } from './attachments.js';
 import { ACCEPT, readAttachment } from './attachment-read.js';
 import { fileChips } from './attach-chips.js';
@@ -15,7 +17,7 @@ export function attachPicker(form, textarea) {
   let reading = Promise.resolve();
   let readingCount = 0;
   const input = h('input', { type: 'file', multiple: true, accept: ACCEPT, hidden: true, class: 'attach-input' });
-  const button = h('button', { type: 'button', class: 'attach-btn', title: '파일 붙이기 (사진·PDF·글 파일)', 'aria-label': '파일 붙이기' }, '📎');
+  const button = h('button', { type: 'button', class: 'attach-btn', title: '파일 붙이기 (사진·PDF·글 파일). 끌어 놓거나 Ctrl+V 로 스크린샷을 붙여도 돼요', 'aria-label': '파일 붙이기' }, '📎');
   const list = h('div', { class: 'attach-list', hidden: true });
   const note = h('p', { class: 'attach-note muted small', hidden: true });
 
@@ -70,15 +72,10 @@ export function attachPicker(form, textarea) {
     add(input.files);
     input.value = '';
   });
-  // 복사한 사진이나 파일을 입력 칸에 붙여넣으면 붙인다. 글만 붙여넣으면 그대로 둔다.
-  textarea.addEventListener('paste', (event) => {
-    const pasted = event.clipboardData?.files;
-    if (!pasted?.length) return;
-    event.preventDefault();
-    add(pasted);
-  });
-  // 끌어 놓기는 화면 전체에서 받는다 (attach-drop.js). 이 칸이 보일 때 놓은 파일이 여기에 붙는다.
-  registerDropTarget({ form, add, focus: () => textarea.focus() });
+  // 끌어 놓기 (attach-drop.js) 와 붙여넣기 (attach-paste.js) 는 화면 전체에서 받는다. 이 칸이 보일 때 받은 파일이 여기에 붙는다.
+  registerAttachTarget({ form, add, focus: () => textarea.focus() });
+  installDropHandler();
+  installPasteHandler();
 
   // 📎 는 보내기 버튼 뒤에 넣고 CSS order 로 앞에 보인다. 그래야 form 의 첫 버튼이 계속 보내기 버튼이다.
   form.querySelector('button[type="submit"]').after(button);
