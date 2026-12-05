@@ -14,7 +14,10 @@ import { put, get, newId } from '../store.js';
 import { attachItemActions } from '../item-actions.js';
 import { chatPreface } from '../chat-fork.js';
 import { forkOriginLine, summaryBlock } from '../fork-ui.js';
-import { withContext, textMessages, pairConv } from '../chat-thread.js';
+import { withContext, textMessages, pairConv, FILE_ONLY_QUESTION } from '../chat-thread.js';
+import { attachPicker } from '../attach-picker.js';
+import { appendBubbleFiles } from '../attach-chips.js';
+import { storeFiles, userContent } from '../attachments.js';
 import { askGeneral, TALK_MODE } from '../talk.js';
 import { attachMemoryFinder } from '../memory-finder.js';
 import { attachPracticePicker } from '../practice-picker.js';
@@ -42,6 +45,7 @@ let idleTouched = false; // 대화가 없을 때 사용자가 칸을 바꿨는�
 let onOpenChatCallback = () => {};
 let itemActions = null; // 입력 영역의 즐겨찾기·보관·삭제 버튼 (item-actions.js)
 let practicePicker = null; // 일반 대화·회화 연습·작문 첨삭 칸 (practice-picker.js)
+let attachments = null; // 입력 칸의 붙일 파일 (attach-picker.js)
 
 function renderChrome() {
   $('#g-empty').hidden = !!chat;
@@ -68,6 +72,7 @@ function clearChat() {
 
 function newChat() {
   clearChat();
+  attachments.clear();
   expandDock();
   $('#g-input').focus();
 }
@@ -85,8 +90,11 @@ function saveChat() {
 async function send(event) {
   event.preventDefault();
   const input = $('#g-input');
-  const text = input.value.trim();
+  if (attachments.reading) await attachments.ready();
+  const files = attachments.files;
+  const text = input.value.trim() || (files.length ? FILE_ONLY_QUESTION : '');
   if (!text) return;
+  attachments.take();
   if (!chat) {
     // 연습 대화는 제목 앞에 종류와 언어를 붙이고, 그 값을 대화에 둔다.
     const practice = practicePicker.get();
@@ -102,14 +110,14 @@ async function send(event) {
   if ((!webSearch || modelChanged) && hasSearchBlocks(chat.messages)) chat.messages = textMessages(chat);
   input.value = '';
   renderChrome();
-  appendBubble($('#g-log'), 'user', text);
+  appendBubbleFiles(appendBubble($('#g-log'), 'user', text), files);
   const body = appendBubble($('#g-log'), 'assistant', '…');
-  const button = $('#g-form button');
+  const button = $('#g-form button[type="submit"]');
   button.disabled = true;
   // GitHub 릴리스 링크는 앱이 직접 받아 질문 뒤에 붙인다 (github-release.js, 묻기와 같다).
   const release = await fetchReleaseNotes(text);
   const sent = text + release.note;
-  chat.messages.push({ role: 'user', content: chat.messages.length ? sent : withContext(chatPreface(chat), sent) });
+  chat.messages.push({ role: 'user', content: userContent(chat.messages.length ? sent : withContext(chatPreface(chat), sent), files) });
 
   try {
     const { message, text: answer } = await streamInto(body, (onText) =>
@@ -119,7 +127,9 @@ async function send(event) {
     const sources = mergeSources(release.sources, collectSources(message.content));
     appendSources(body, sources);
     appendMeta(body, message.meta);
-    const pair = { q: text, a: answer, at: Date.now(), meta: message.meta, ...(sources.length && { sources }), ...(release.note && { linkNote: release.note }) };
+    // 붙인 파일은 답을 받은 뒤에 저장하고, 질문 기록에는 참조만 남긴다 (attachments.js).
+    const refs = storeFiles(files);
+    const pair = { q: text, a: answer, at: Date.now(), meta: message.meta, ...(sources.length && { sources }), ...(release.note && { linkNote: release.note }), ...(refs.length && { files: refs }) };
     chat.history.push(pair);
     chat.choice = choice;
     saveChat();
@@ -127,6 +137,7 @@ async function send(event) {
     appendWordCollect(body, { lang: chat.practice?.lang, text: answer, source: chat.title });
   } catch (err) {
     chat.messages.pop();
+    attachments.restore(files);
     showBubbleError(body, describeError(err));
   } finally {
     button.disabled = false;
@@ -146,7 +157,7 @@ export function resumeTalk(saved) {
   const summary = summaryBlock(saved);
   if (summary) log.append(summary);
   for (const t of saved.history) {
-    appendBubble(log, 'user', t.q);
+    appendBubbleFiles(appendBubble(log, 'user', t.q), t.files);
     const body = appendBubble(log, 'assistant', t.a);
     appendSources(body, t.sources);
     appendMeta(body, t.meta);
@@ -182,6 +193,7 @@ export function initTalkView({ onOpenChat }) {
   practicePicker = attachPracticePicker($('#g-practice'), showPracticeHints);
   $('#g-web').checked = remember('talkWebSearch') === true;
   $('#g-web').addEventListener('change', () => remember('talkWebSearch', $('#g-web').checked));
+  attachments = attachPicker($('#g-form'), $('#g-input'));
   $('#g-form').addEventListener('submit', send);
   $('#g-input').addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) $('#g-form').requestSubmit();

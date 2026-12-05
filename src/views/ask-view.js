@@ -16,7 +16,10 @@ import { put, get, list, newId } from '../store.js';
 import { attachItemActions } from '../item-actions.js';
 import { chatPreface } from '../chat-fork.js';
 import { forkOriginLine, summaryBlock } from '../fork-ui.js';
-import { withContext, textMessages, pairConv } from '../chat-thread.js';
+import { withContext, textMessages, pairConv, FILE_ONLY_QUESTION } from '../chat-thread.js';
+import { attachPicker } from '../attach-picker.js';
+import { appendBubbleFiles } from '../attach-chips.js';
+import { storeFiles, userContent } from '../attachments.js';
 import { attachMemoryFinder } from '../memory-finder.js';
 import { attachChatQuizOptions } from '../chat-quiz-options.js';
 import { lessonChat, lessonRequest } from '../lesson.js';
@@ -39,6 +42,7 @@ let picker = null; // 입력 영역의 모델·노력 칸
 let idleTouched = false; // 대화가 없을 때 사용자가 칸을 바꿨는지. 바꿨으면 설정이 바뀌어도 덮어쓰지 않는다.
 let itemActions = null; // 입력 영역의 즐겨찾기·보관·삭제 버튼 (item-actions.js)
 let quizOptions = null; // 「이 내용으로 문제 풀기」 의 난이도·형식 칸 (chat-quiz-options.js)
+let attachments = null; // 입력 칸의 붙일 파일 (attach-picker.js)
 
 // 고른 분야의 세부 분야를 #a-sub 에 채운다 (풀기 화면 #q-sub 와 같은 목록). 분야가 비면 칸을 숨긴다.
 // selected 가 목록에 없으면 (내 주제 등) 선택지에 남겨 값을 유지한다.
@@ -74,6 +78,7 @@ function newChat() {
   picker.set(defaultChoice());
   $('#a-log').replaceChildren();
   $('#a-input').value = '';
+  attachments.clear();
   renderChrome();
   expandDock();
   $('#a-input').focus();
@@ -93,8 +98,11 @@ export function closeChatIfOpen(id) {
 async function send(event) {
   event.preventDefault();
   const input = $('#a-input');
-  const text = input.value.trim();
+  if (attachments.reading) await attachments.ready();
+  const files = attachments.files;
+  const text = input.value.trim() || (files.length ? FILE_ONLY_QUESTION : '');
   if (!text) return;
+  attachments.take();
   const fresh = !chat;
   chat ??= {
     id: newId(),
@@ -114,14 +122,14 @@ async function send(event) {
   if ((!webSearch || modelChanged) && hasSearchBlocks(chat.messages)) chat.messages = textMessages(chat);
   input.value = '';
   renderChrome();
-  appendBubble($('#a-log'), 'user', text);
+  appendBubbleFiles(appendBubble($('#a-log'), 'user', text), files);
   const body = appendBubble($('#a-log'), 'assistant', '…');
-  const button = $('#a-form button');
+  const button = $('#a-form button[type="submit"]');
   button.disabled = true;
   // GitHub 릴리스 링크는 앱이 직접 받아 질문 뒤에 붙인다 (github-release.js). 화면의 질문 글에는 넣지 않고 linkNote 로 따로 저장한다.
   const release = await fetchReleaseNotes(text);
   const sent = text + release.note;
-  chat.messages.push({ role: 'user', content: chat.messages.length ? sent : withContext(chatPreface(chat), sent) });
+  chat.messages.push({ role: 'user', content: userContent(chat.messages.length ? sent : withContext(chatPreface(chat), sent), files) });
 
   try {
     const { message, text: answer } = await streamInto(body, (onText) =>
@@ -132,7 +140,9 @@ async function send(event) {
     const sources = mergeSources(release.sources, collectSources(message.content));
     appendSources(body, sources);
     appendMeta(body, message.meta);
-    const pair = { q: text, a: answer, at: Date.now(), meta: message.meta, ...(sources.length && { sources }), ...(release.note && { linkNote: release.note }) };
+    // 붙인 파일은 답을 받은 뒤에 저장하고, 질문 기록에는 참조만 남긴다 (attachments.js).
+    const refs = storeFiles(files);
+    const pair = { q: text, a: answer, at: Date.now(), meta: message.meta, ...(sources.length && { sources }), ...(release.note && { linkNote: release.note }), ...(refs.length && { files: refs }) };
     chat.history.push(pair);
     chat.choice = choice;
     const { messages, ...saved } = chat;
@@ -141,6 +151,7 @@ async function send(event) {
     appendWordCollect(body, { lang: chatLang(chat), text: answer, source: chat.title });
   } catch (err) {
     chat.messages.pop();
+    attachments.restore(files);
     showBubbleError(body, describeError(err));
   } finally {
     button.disabled = false;
@@ -177,7 +188,7 @@ export function resumeChat(saved) {
   const summary = summaryBlock(saved);
   if (summary) $('#a-log').append(summary);
   for (const t of saved.history) {
-    appendBubble($('#a-log'), 'user', t.q);
+    appendBubbleFiles(appendBubble($('#a-log'), 'user', t.q), t.files);
     const body = appendBubble($('#a-log'), 'assistant', t.a);
     appendSources(body, t.sources);
     appendMeta(body, t.meta);
@@ -210,7 +221,7 @@ export function openForkedChat(saved) {
 
 // 푼 문제의 「더 물어보기」 대화를 「묻기」 대화로 옮겨 이어 간다. 이미 옮긴 문제면 그 대화를 연다.
 export function continueFromRecord(record) {
-  const tutor = (record.tutor ?? []).map(({ q, a, at, meta }) => ({ q, a, at, meta }));
+  const tutor = (record.tutor ?? []).map(({ q, a, at, meta, files }) => ({ q, a, at, meta, ...(files?.length && { files }) }));
   const existing = list('chats').find((c) => c.recordId === record.id);
   if (existing) {
     // 옮긴 뒤 「더 물어보기」 에서 더 물은 것이 있으면 시간 순으로 끼워 넣는다.
@@ -281,6 +292,7 @@ export function initAskView({ onQuiz, onOpenChat }) {
   $('#a-sub').addEventListener('change', choiceChanged);
   $('#a-web').checked = remember('askWebSearch') === true;
   $('#a-web').addEventListener('change', () => remember('askWebSearch', $('#a-web').checked));
+  attachments = attachPicker($('#a-form'), $('#a-input'));
   $('#a-form').addEventListener('submit', send);
   $('#a-input').addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) $('#a-form').requestSubmit();

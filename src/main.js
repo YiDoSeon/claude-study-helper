@@ -20,6 +20,7 @@ import { initSettingsView, renderSettingsView } from './views/settings-view.js';
 import { updateModelHint } from './model-hint.js';
 import { updateLocalNotice } from './local-notice.js';
 import { installWheelGuard } from './wheel-guard.js';
+import { cleanupAttachments } from './attachment-cleanup.js';
 
 const RENDERERS = {
   quiz: () => {},
@@ -100,6 +101,7 @@ async function init() {
   installWheelGuard();
   // 기록을 읽는 일은 모두 저장된 기록을 불러온 뒤에 한다.
   await initStore();
+  cleanupAttachments();
   const imported = importSetupFromHash();
 
   // 이어서 쓰는 화면이므로 대화를 그린 뒤 문서 맨 아래로 간다. 이 위치가 이 방문 기록에 저장된다 (router.js).

@@ -281,10 +281,29 @@ button.speak::before { content: '🔊'; }
 /* 입력 영역의 모델·노력 칸 (chat-choice.js). 두 칸을 한 줄에 둔다. */
 .chat-choice { display: flex; gap: 8px; margin-bottom: 6px; }
 .chat-choice select { flex: 1 1 0; min-width: 0; min-height: 34px; margin: 0; padding: 2px 8px; font-size: 0.9rem; }
-/* 웹 검색 줄과 보내기 단추를 한 줄에, 단추 줄도 한 줄에 둔다. */
-.chat-dock .chat-form { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 8px; }
+/* 웹 검색 줄과 📎 단추, 보내기 단추를 한 줄에, 단추 줄도 한 줄에 둔다. 웹 검색 줄이 없는 입력 칸 (더 물어보기) 은 두 단추가 오른쪽에 붙는다. */
+.chat-dock .chat-form { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px 8px; }
 .chat-dock .chat-form textarea { grid-column: 1 / -1; margin-top: 0; }
 .chat-dock .chat-form button { min-height: 40px; }
+.chat-dock .chat-form > label.check { grid-column: 1; }
+.chat-dock .chat-form > .attach-btn { grid-column: 2; min-width: 44px; padding: 4px 10px; }
+.chat-dock .chat-form > button[type="submit"] { grid-column: 3; order: 1; }
+/* 붙일 파일 목록과 받지 못한 파일 안내 (attach-picker.js) */
+.chat-form > .attach-list, .chat-form > .attach-note { grid-column: 1 / -1; margin: 0; }
+/* 붙인 파일 칩 (attach-chips.js): 입력 칸, 질문 말풍선, 기록 상세 */
+.file-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; }
+.attach-list .file-chips { margin: 0; }
+.qa-q .file-chips { margin-top: 4px; }
+.file-chip { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.file-chips .file-chip button { min-height: 32px; min-width: 0; margin: 0; padding: 2px 8px; border: 0; background: none; font-size: 0.85rem; color: inherit; }
+.file-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; text-align: left; }
+span.file-chip-name { padding: 4px 8px; font-size: 0.85rem; }
+.file-chip-name.missing { color: var(--muted); }
+.file-chip-remove { color: var(--muted); font-size: 1.1rem !important; }
+.file-chip button.file-chip-image { padding: 2px; }
+.file-thumb { display: block; max-height: 64px; max-width: 120px; border-radius: 6px; }
+.file-chip-image.open .file-thumb { max-height: 70vh; max-width: min(100%, 640px); }
+.file-chip.image:has(.open) { max-width: 100%; }
 .chat-dock .actions { flex-wrap: nowrap; margin-top: 6px; }
 .chat-dock .actions button { min-height: 40px; padding: 4px 12px; min-width: 0; font-size: 0.9rem; }
 button.confirming { background: var(--warn-bg); color: var(--warn); border-color: var(--warn); }

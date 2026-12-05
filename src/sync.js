@@ -6,6 +6,8 @@ import { folderOf, isSyncFile, partitionData } from './sync-layout.js';
 const API = 'https://api.github.com';
 const PUSH_DELAY_MS = 4000;
 const RETRY_DELAYS_MS = [1000, 3000];
+// 이보다 긴 파일 (붙인 파일 등) 은 트리 요청에 글로 넣지 않고 blob 을 먼저 만들어 sha 로 넣는다.
+const INLINE_MAX = 256 * 1024;
 
 let status = { state: 'off', message: '동기화 꺼짐' };
 const statusListeners = new Set();
@@ -203,7 +205,15 @@ async function syncOnce() {
     for (const path of unmerged) await receive(path, remote.get(path));
   }
 
-  const entries = [...uploads].map(([path, content]) => ({ path, mode: FILE_MODE, type: 'blob', content }));
+  const entries = [];
+  for (const [path, content] of uploads) {
+    if (content.length <= INLINE_MAX) {
+      entries.push({ path, mode: FILE_MODE, type: 'blob', content });
+      continue;
+    }
+    const blob = await request(repoUrl('/git/blobs'), { method: 'POST', body: JSON.stringify({ content: encodeBase64(content), encoding: 'base64' }) });
+    entries.push({ path, mode: FILE_MODE, type: 'blob', sha: blob.sha });
+  }
   if (legacySha) entries.push({ path: legacyPath, mode: FILE_MODE, type: 'blob', sha: null });
 
   const next = Object.fromEntries(remote);

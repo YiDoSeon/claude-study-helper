@@ -8,6 +8,7 @@ import { decoratePre } from '../code-block.js';
 import { stripSpeech } from '../speech.js';
 import { list, get } from '../store.js';
 import { forkButton } from '../fork-dialog.js';
+import { fileChips } from '../attach-chips.js';
 import { forkOriginLine, summaryBlock, forkBadge } from '../fork-ui.js';
 import { isTalk } from '../talk.js';
 import { initRecordsTabs, selectRecordsTab } from '../records-tabs.js';
@@ -105,7 +106,7 @@ function reviewAction(r) {
 // conv 는 내보내기 글의 { title, context? } 이다.
 function qaBlock(t, conv) {
   // .qa-q 는 질문 글 (p.qa-q-text) 과 질문 쪽 버튼 줄을 감싼다. 답은 .qa-q 의 다음 요소다.
-  const question = h('div', { class: 'qa-q' }, h('p', { class: 'qa-q-text' }, t.q));
+  const question = h('div', { class: 'qa-q' }, h('p', { class: 'qa-q-text' }, t.q), t.files?.length ? fileChips(t.files) : null);
   appendQuestionActions(question, conv, t);
   return h('div', { class: 'qa' }, question, mdBlock(t.a, true), sourcesBlock(t.sources), metaLine(t.meta), pairActions(conv, t));
 }

@@ -18,9 +18,10 @@ export function dateStamp(now = new Date()) {
 // 링크 글자 안의 대괄호는 링크가 끊기지 않게 이스케이프한다.
 const linkText = (title) => String(title).replace(/[[\]]/g, '\\$&');
 
-// pair 는 { q, a, sources? } 이다. 출처가 있으면 끝에 「### 출처」 목록을 붙인다.
+// pair 는 { q, a, sources?, files? } 이다. 출처가 있으면 끝에 「### 출처」 목록을 붙인다. 붙인 파일은 이름만 적는다.
 export function pairMarkdown(pair) {
-  const parts = [`## 질문\n${pair.q}`, `## 답\n${pair.a}`];
+  const files = pair.files?.length ? `\n\n(붙인 파일: ${pair.files.map((f) => f.name).join(', ')})` : '';
+  const parts = [`## 질문\n${pair.q}${files}`, `## 답\n${pair.a}`];
   if (pair.sources?.length) {
     parts.push(`### 출처\n${pair.sources.map(({ url, title }) => `- [${linkText(title || url)}](${url})`).join('\n')}`);
   }

@@ -18,6 +18,10 @@ import { attachItemActions } from '../item-actions.js';
 import { put, get, list, newId } from '../store.js';
 import { inCategories, lastNode } from '../list-filter.js';
 import { applyResult, dueItems, findItemForRecord, addFromRecord } from '../review.js';
+import { FILE_ONLY_QUESTION } from '../chat-thread.js';
+import { attachPicker } from '../attach-picker.js';
+import { appendBubbleFiles } from '../attach-chips.js';
+import { storeFiles, userContent } from '../attachments.js';
 
 const VERDICT_LABEL = { correct: '정답', partial: '부분 정답', wrong: '오답' };
 const ADD_TOPIC = '__add__';
@@ -25,6 +29,7 @@ const ADD_TOPIC = '__add__';
 let current = null; // { topic, difficulty, type, question, review, context, record, chosen, tutor }
 let requestSeq = 0;
 let tutorPicker = null; // 더 물어보기 입력 영역의 모델·노력 칸
+let tutorFiles = null; // 더 물어보기 입력 칸의 붙일 파일 (attach-picker.js)
 let quizChoice = null; // 문제 출제·채점의 모델·노력 칸 (quiz-choice.js)
 let wordOrder = null; // 낱말 배열 문제의 조각 칸 (word-order.js). 다른 형식이면 null.
 // 즐겨찾기·보관·삭제 버튼 (item-actions.js). 채점 결과 위 (#q-item-actions) 와 더 물어보기 입력 영역 (#tutor-item-actions) 에 둔다.
@@ -113,6 +118,7 @@ async function startQuestion(opts) {
   const seq = ++requestSeq;
   current = { ...opts, question: null, record: null, chosen: null, tutor: null, choice: quizChoice.get() };
   $('#tutor-log').replaceChildren();
+  tutorFiles.clear();
   showPanels({ setup: !opts.review, card: false, result: false, tutor: false });
   setStatus(opts.review ? `복습 문제를 만드는 중… (${opts.review.concept})` : '문제를 만드는 중…');
   $('#q-get').disabled = true;
@@ -353,16 +359,19 @@ const tutorTitle = (record) => `문제: ${record.question.concept}`;
 async function sendTutor(event) {
   event.preventDefault();
   const input = $('#tutor-input');
-  const text = input.value.trim();
+  if (tutorFiles.reading) await tutorFiles.ready();
+  const files = tutorFiles.files;
+  const text = input.value.trim() || (files.length ? FILE_ONLY_QUESTION : '');
   if (!text || !current?.record) return;
+  tutorFiles.take();
   const tutor = current.tutor;
   const choice = tutorPicker.get();
   const content = tutor.messages.length === 0 ? `${tutorContext(current.record)}\n\n## 질문\n${text}` : text;
-  tutor.messages.push({ role: 'user', content });
+  tutor.messages.push({ role: 'user', content: userContent(content, files) });
   input.value = '';
-  appendBubble($('#tutor-log'), 'user', text);
+  appendBubbleFiles(appendBubble($('#tutor-log'), 'user', text), files);
   const body = appendBubble($('#tutor-log'), 'assistant', '…');
-  const button = $('#tutor-form button');
+  const button = $('#tutor-form button[type="submit"]');
   button.disabled = true;
 
   try {
@@ -372,15 +381,17 @@ async function sendTutor(event) {
     // thinking 블록까지 포함한 content 전체를 그대로 이어 붙인다.
     tutor.messages.push({ role: 'assistant', content: message.content });
     appendMeta(body, message.meta);
-    // 기록에는 화면에 보인 질문과 답 글, 사용량만 남긴다.
+    // 기록에는 화면에 보인 질문과 답 글, 사용량, 붙인 파일의 참조만 남긴다. 파일은 attachments 에 따로 저장한다.
+    const refs = storeFiles(files);
     current.record = put('records', {
       ...current.record,
       tutorChoice: choice,
-      tutor: [...(current.record.tutor ?? []), { q: text, a: answer, at: Date.now(), meta: message.meta }],
+      tutor: [...(current.record.tutor ?? []), { q: text, a: answer, at: Date.now(), meta: message.meta, ...(refs.length && { files: refs }) }],
     });
     appendPairActions(body, { title: tutorTitle(current.record) }, { q: text, a: answer });
   } catch (err) {
     tutor.messages.pop();
+    tutorFiles.restore(files);
     showBubbleError(body, describeError(err));
   } finally {
     button.disabled = false;
@@ -486,6 +497,7 @@ export function initQuizView({ onContinueInAsk, onLesson }) {
   );
   tutorPicker = createChoicePicker($('#tutor-choice')); // 칸만 바꿀 때는 기록을 저장하지 않는다 (보낼 때 함께 저장).
   $('#q-ask').addEventListener('click', openTutor);
+  tutorFiles = attachPicker($('#tutor-form'), $('#tutor-input'));
   $('#tutor-form').addEventListener('submit', sendTutor);
   $('#tutor-to-ask').addEventListener('click', () => {
     if (current?.record) onContinueInAsk(current.record);
