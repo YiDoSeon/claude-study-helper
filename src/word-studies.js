@@ -11,6 +11,7 @@ export const STUDY_KINDS = {
   expand: '낱말 넓히기',
   cloze: '빈칸 문제',
   analysis: '오답 분석',
+  kanji: '한자 풀이',
 };
 
 export function addStudy({ kind, wordIds, lang, input, result }, now = Date.now()) {

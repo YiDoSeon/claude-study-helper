@@ -15,13 +15,14 @@ import { createMistakeNote } from './word-mistake-note.js';
 import { renderReviewResults, startStoredReview } from './word-review-row.js';
 import { contrastSection, resetContrast } from './word-contrast-panel.js';
 import { mnemonicSection, resetMnemonic } from './word-mnemonic.js';
+import { kanjiSection } from './word-kanji-view.js';
 import { createSentenceBox } from './word-sentences.js';
 import { createCorrectionBox } from './word-correction.js';
 import { createExpandBox } from './word-expand.js';
 import { studyRowNode } from './words-studies-pane.js';
 import { studiesOf } from '../word-studies.js';
 
-const KIND_LABEL = { meaning: '뜻 고르기', word: '낱말 고르기', listen: '듣고 고르기', cloze: '빈칸 채우기' };
+const KIND_LABEL = { meaning: '뜻 고르기', word: '낱말 고르기', listen: '듣고 고르기', reading: '읽는 법 고르기', cloze: '빈칸 채우기' };
 const day = (ms) => formatDate(ms).split(' ')[0];
 
 let onBackToList = () => {};
@@ -196,13 +197,14 @@ function render() {
   }
   body.replaceChildren(
     wordFront(word),
-    wordBack(word, { mnemonic: false }),
+    wordBack(word, { mnemonic: false, kanji: false }),
     h('p', { class: 'muted small detail-info' }, `주제: ${word.topic || '없음'} · 출처: ${word.source || '없음'} · 넣은 날: ${day(word.at)} · 언어: ${lang} · 검수: ${word.checkedAt ? day(word.checkedAt) : '안 함'}`),
     h('p', { class: 'detail-progress' }, progressLine(word)),
     reviewSection(),
     ...deckSection(word),
     ...mistakeSection(word),
     ...contrastSection(word, render),
+    ...kanjiSection(word, render),
     ...mnemonicSection(word, render),
     ...sentenceSection(word),
     ...correctionSection(word),

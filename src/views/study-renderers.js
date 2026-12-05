@@ -8,6 +8,7 @@ import { renderCorrectionResult, correctionSummary } from './word-correction.js'
 import { renderExpandResult, expandSummary } from './word-expand.js';
 import { renderClozeResult, clozeSummary } from '../word-cloze-quiz.js';
 import { renderAnalysisResult, analysisSummary } from './word-analysis.js';
+import { renderKanjiResult, kanjiSummary } from './word-kanji-view.js';
 
 // result.text 하나가 글인 기록 (기억 고리, 알 수 없는 종류).
 const textRenderer = {
@@ -27,6 +28,7 @@ export const STUDY_RENDERERS = {
   expand: { summary: expandSummary, result: renderExpandResult },
   cloze: { summary: clozeSummary, result: renderClozeResult },
   analysis: { summary: analysisSummary, result: renderAnalysisResult },
+  kanji: { summary: kanjiSummary, result: renderKanjiResult },
 };
 
 const rendererOf = (study) => STUDY_RENDERERS[study.kind] ?? textRenderer;

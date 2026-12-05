@@ -11,6 +11,9 @@ import { decksOfWord, wordIdsInDeck } from './word-decks.js';
 import { partnersOf } from './word-confusions.js';
 import { createMistakeNote } from './views/word-mistake-note.js';
 import { createKeyMap } from './session-keys.js';
+import { canAskReading, makeReadingQuestion } from './word-reading-quiz.js';
+import { readingHint, wordTextEl } from './word-reading-hint.js';
+import { kanjiList } from './views/word-kanji-view.js';
 
 export const QUIZ_SIZE = 10;
 export const MIN_WORDS = 4;
@@ -49,7 +52,7 @@ function orderedOthers(word, candidates) {
   return groups.flatMap(shuffle);
 }
 
-// 문제 하나: kind 는 meaning (낱말 → 뜻), word (뜻 → 낱말), listen (소리 → 낱말).
+// 문제 하나: kind 는 meaning (낱말 → 뜻), word (뜻 → 낱말), listen (소리 → 낱말). 읽는 법 고르기 (reading) 는 word-reading-quiz.js 가 만든다.
 // 보기는 정답과 다른 낱말 셋이다. 보기 글이 같은 낱말은 빼서 정답이 둘이 되지 않게 한다.
 // pool 의 낱말 중 (가) 등록된 헷갈림 짝, (나) 오답 기록의 헷갈린 짝, (다) 같은 주제, (라) 같은 단어장, (마) 나머지 순서로 먼저 뽑는다. 무리 안에서는 섞는다.
 export function makeQuestion(word, pool, kind) {
@@ -64,7 +67,7 @@ export function makeQuestion(word, pool, kind) {
     if (wrong.length === 3) break;
   }
   const choices = shuffle([word, ...wrong]);
-  return { kind, word, choices: choices.map(label), choiceIds: choices.map((w) => w.id), answerIndex: choices.indexOf(word) };
+  return { kind, word, choices: choices.map(label), choiceIds: choices.map((w) => w.id), choiceWords: choices, answerIndex: choices.indexOf(word) };
 }
 
 // 문제로 낼 수 있는 낱말: 같은 언어의 낱말이 단어장에 MIN_WORDS 개 이상 있는 것.
@@ -84,10 +87,12 @@ export function buildQuiz(words, now = Date.now()) {
   const order = [...pool].sort((a, b) => Number(prog.get(b.id).due <= now) - Number(prog.get(a.id).due <= now) || prog.get(a.id).step - prog.get(b.id).step);
   const picked = shuffle(order.slice(0, QUIZ_SIZE));
   // 국어 낱말은 듣고 고르기를 내지 않는다 (듣고 보면 답이 그대로 쓰여 있는 셈이라서).
-  const kindsOf = (lang) => (canSpeak() && lang !== 'ko' ? ['meaning', 'word', 'listen'] : ['meaning', 'word']);
+  // 일본어 한자 낱말은 읽는 법 고르기도 낸다. 보기가 모자라면 뜻 고르기로 낸다.
+  const kindsOf = (w) => [...(canSpeak() && w.lang !== 'ko' ? ['meaning', 'word', 'listen'] : ['meaning', 'word']), ...(canAskReading(w) ? ['reading'] : [])];
   return picked.map((w, i) => {
-    const kinds = kindsOf(w.lang);
-    return makeQuestion(w, wordsOf(w.lang), kinds[i % kinds.length]);
+    const kinds = kindsOf(w);
+    const kind = kinds[i % kinds.length];
+    return (kind === 'reading' && makeReadingQuestion(w, wordsOf(w.lang))) || makeQuestion(w, wordsOf(w.lang), kind === 'reading' ? 'meaning' : kind);
   });
 }
 
@@ -95,13 +100,15 @@ const PROMPTS = {
   meaning: '이 낱말의 뜻은?',
   word: '이 뜻의 낱말은?',
   listen: '들리는 낱말은?',
+  reading: '이 낱말의 읽는 법은?',
 };
 
 // 답한 뒤의 진도와 오답 기록 (빈칸 퀴즈도 같이 쓴다). 맞히면 때가 된 낱말은 한 단계 오르고 아니면 본 시각만 쓴다.
 // 틀리면 한 단계 내리고 오답 기록을 남겨 그 기록을 돌려준다 (메모 칸이 쓴다). 맞히면 null.
-export function applyAnswer(word, ok, { kind, chosenWordId }) {
+// hinted 는 「읽는 법」 힌트를 보고 답했는지다. 힌트를 보고 맞히면 단계는 그대로 두고 본 시각만 쓴다.
+export function applyAnswer(word, ok, { kind, chosenWordId, hinted = false }) {
   if (ok) {
-    if (progressOf(word).due <= Date.now()) markKnown(word);
+    if (!hinted && progressOf(word).due <= Date.now()) markKnown(word);
     else markSeen(word);
     return null;
   }
@@ -140,25 +147,40 @@ export function runQuiz(container, questions, { onDone }) {
       return;
     }
     const { word } = q;
+    // 일본어 한자 낱말: 뜻 고르기의 문제 낱말과 낱말 고르기의 보기에 「읽는 법」 힌트 (↑) 를 둔다. 설정이 켜져 있으면 처음부터 후리가나를 붙인다.
+    // 듣고 고르기와 읽는 법 고르기는 읽기가 답이라 후리가나를 붙이지 않는다.
+    let hinted = false;
+    const choiceTexts = q.choices.map((text, i) => {
+      const w = q.choiceWords?.[i];
+      if (!w || q.kind === 'meaning' || q.kind === 'reading') return text;
+      return wordTextEl(w, { cls: 'choice-text', ruby: q.kind === 'word' ? undefined : false });
+    });
     let stem;
-    if (q.kind === 'meaning') stem = h('div', { class: 'word-front' }, h('span', { class: 'word-text', lang: word.lang }, word.word), canSpeak() ? speakButton(word.word, word.lang) : '');
-    else if (q.kind === 'word') stem = h('div', { class: 'word-front' }, h('span', { class: 'word-meaning-stem' }, word.meaning));
+    let hint = null;
+    if (q.kind === 'meaning') {
+      const text = wordTextEl(word);
+      hint = readingHint([[text, word]], () => (hinted = true));
+      stem = h('div', { class: 'word-front' }, text, canSpeak() ? speakButton(word.word, word.lang) : '', hint?.button ?? '');
+    } else if (q.kind === 'word') {
+      hint = readingHint(choiceTexts.map((el, i) => [el, q.choiceWords?.[i]]).filter(([el, w]) => w && typeof el !== 'string'), () => (hinted = true));
+      stem = h('div', { class: 'word-front' }, h('span', { class: 'word-meaning-stem' }, word.meaning), hint?.button ?? '');
+    } else if (q.kind === 'reading') stem = h('div', { class: 'word-front' }, wordTextEl(word, { ruby: false }));
     else stem = h('div', { class: 'word-front' }, h('button', { type: 'button', class: 'word-listen', onclick: () => speak(word.word, word.lang) }, '🔊 다시 듣기'));
 
     const result = h('div', { class: 'word-quiz-result' });
-    const buttons = q.choices.map((text, i) =>
+    const buttons = choiceTexts.map((text, i) =>
       h('button', {
         type: 'button',
         class: 'choice',
         'data-index': i,
         lang: q.kind === 'meaning' ? null : word.lang,
         onclick: () => answer(i),
-      }, `${i + 1}. ${text}`),
+      }, `${i + 1}. `, text),
     );
     function answer(i) {
       const ok = i === q.answerIndex;
       if (ok) right += 1;
-      const mistake = applyAnswer(word, ok, { kind: q.kind, chosenWordId: q.choiceIds[i] });
+      const mistake = applyAnswer(word, ok, { kind: q.kind, chosenWordId: q.choiceIds[i], hinted });
       for (const b of buttons) {
         const n = Number(b.dataset.index);
         b.disabled = true;
@@ -168,13 +190,14 @@ export function runQuiz(container, questions, { onDone }) {
       index += 1;
       keys.set({ Enter: show });
       result.replaceChildren(
-        h('p', { class: ok ? 'verdict correct' : 'verdict wrong' }, ok ? '정답' : '오답'),
+        h('p', { class: ok ? 'verdict correct' : 'verdict wrong' }, ok ? (hinted ? '정답 (읽는 법을 봐서 단계는 그대로예요)' : '정답') : '오답'),
         h('p', {}, h('span', { lang: word.lang }, word.word), word.reading ? ` (${word.reading})` : '', ` : ${word.meaning}`, canSpeak() ? speakButton(word.word, word.lang) : ''),
+        kanjiList(word),
         mistake ? createMistakeNote(mistake.id) : '',
         h('div', { class: 'actions' }, h('button', { type: 'button', class: 'primary', onclick: show }, index < questions.length ? '다음' : '결과 보기')),
       );
     }
-    keys.set(Object.fromEntries(buttons.map((_, i) => [String(i + 1), () => answer(i)])));
+    keys.set({ ...Object.fromEntries(buttons.map((_, i) => [String(i + 1), () => answer(i)])), ...(hint ? { ArrowUp: hint.use } : {}) });
     container.replaceChildren(
       h(
         'div',
@@ -186,7 +209,7 @@ export function runQuiz(container, questions, { onDone }) {
       stem,
       h('div', { class: 'choices' }, ...buttons),
       result,
-      h('p', { class: 'muted small key-hint' }, '1~4 보기 고르기 · Enter 다음'),
+      h('p', { class: 'muted small key-hint' }, `1~4 보기 고르기 · Enter 다음${hint ? ' · ↑ 읽는 법' : ''}`),
     );
     if (q.kind === 'listen') speak(word.word, word.lang);
   }

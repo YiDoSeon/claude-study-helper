@@ -1,4 +1,4 @@
-// 「단어」 화면의 「외우기」 탭: 오늘 외울 단어 수, 새 낱말 줄과 복습 예정일별 개수, 카드·퀴즈 시작, 오늘 본 낱말 다시 보기, 자주 잊는 낱말의 기억 고리 만들기.
+// 「단어」 화면의 「외우기」 탭: 오늘 외울 단어 수, 새 낱말 줄과 복습 예정일별 개수, 카드·퀴즈 시작, 오늘 본 낱말 다시 보기, 자주 잊는 낱말의 기억 고리 만들기, 일본어 한자 풀이 받기와 후리가나 설정.
 // 오늘 외울 낱말은 하루 새 낱말 한도를 따른다 (word-daily.js).
 import { $, h } from '../dom.js';
 import { progressOf, dueByDay, seenToday, dayStart } from '../word-progress.js';
@@ -9,6 +9,8 @@ import { wordsOfLangs } from '../word-langs.js';
 import { createLimitField } from './words-limit-field.js';
 import { describeError } from '../api.js';
 import { forgetfulWithoutMnemonic, makeAndStoreMnemonics } from './word-mnemonic.js';
+import { createKanjiCard } from './words-kanji-card.js';
+import { createFuriganaToggle } from './words-furigana-toggle.js';
 
 const PREVIEW = 20;
 
@@ -149,9 +151,13 @@ export function createStudyPane(ctx) {
   $('#w-mnemonic-btn').addEventListener('click', makeMnemonicsNow);
   $('#w-sentence-btn').addEventListener('click', startSentences);
   const limitField = createLimitField({ onChange: ctx.onLimitChange });
+  const kanjiCard = createKanjiCard({ words: pick });
+  const furiganaToggle = createFuriganaToggle({ langs: ctx.langs });
   return {
     render() {
       limitField.refresh();
+      kanjiCard.render();
+      furiganaToggle.render();
       render();
     },
   };

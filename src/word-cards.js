@@ -8,20 +8,26 @@ import { canSpeak, speakButton } from './speech.js';
 import { markKnown, markForgot, progressOf } from './word-progress.js';
 import { latestMnemonic } from './word-studies.js';
 import { createKeyMap } from './session-keys.js';
+import { readingHint, wordTextEl } from './word-reading-hint.js';
+import { kanjiList, rubyExampleBlock } from './views/word-kanji-view.js';
 
 export const isReverseStep = (step) => step >= 2 && step % 2 === 0;
 
 // 예문은 발음 표시로 감싸 🔊 를 붙인다 (speech.js).
+// 한자 풀이 기록에 예문 읽기가 있으면 후리가나를 붙인 예문을 쓴다 (word-kanji-view.js).
 function exampleBlock(word) {
   if (!word.example) return '';
+  const ruby = rubyExampleBlock(word);
+  if (ruby) return ruby;
   const el = h('div', { class: 'md word-example' });
   const safe = /[{}\n]/.test(word.example) ? word.example : `{{${word.lang}:${word.example}}}`;
   renderMarkdown(el, `${safe}${word.exampleMeaning ? `\n\n${word.exampleMeaning}` : ''}`);
   return el;
 }
 
-export function wordFront(word) {
-  return h('div', { class: 'word-front' }, h('span', { class: 'word-text', lang: word.lang }, word.word), canSpeak() ? speakButton(word.word, word.lang) : '');
+// text 는 낱말 글 칸 (word-reading-hint.js 의 wordTextEl), extra 는 🔊 뒤에 붙일 것 (「읽는 법」 버튼).
+export function wordFront(word, { text = wordTextEl(word), extra = '' } = {}) {
+  return h('div', { class: 'word-front' }, text, canSpeak() ? speakButton(word.word, word.lang) : '', extra);
 }
 
 // 헷갈리는 말 줄 (국어 낱말, 값이 있을 때만).
@@ -34,12 +40,14 @@ function mnemonicLine(word) {
 }
 
 // 국어 낱말은 reading 칸에 한자가 들어 있고 exampleMeaning 이 빈 글이라 같은 코드로 그려진다.
-export function wordBack(word, { mnemonic = true } = {}) {
+// 낱말 상세는 기억 고리와 한자 풀이 칸이 따로 있어 mnemonic: false, kanji: false 로 뺀다.
+export function wordBack(word, { mnemonic = true, kanji = true } = {}) {
   return h(
     'div',
     { class: 'word-back' },
     word.reading ? h('p', { class: 'word-reading' }, word.reading) : '',
     h('p', { class: 'word-meaning' }, word.meaning),
+    kanji ? kanjiList(word) : '',
     exampleBlock(word),
     confusableLine(word),
     mnemonic ? mnemonicLine(word) : '',
@@ -53,7 +61,7 @@ function reverseFront(word) {
 
 // 뒤 방향 카드의 뒷면: 낱말·🔊·읽는 법·예문.
 function reverseBack(word) {
-  return h('div', { class: 'word-back' }, wordFront(word), word.reading ? h('p', { class: 'word-reading' }, word.reading) : '', exampleBlock(word), confusableLine(word), mnemonicLine(word));
+  return h('div', { class: 'word-back' }, wordFront(word), word.reading ? h('p', { class: 'word-reading' }, word.reading) : '', kanjiList(word), exampleBlock(word), confusableLine(word), mnemonicLine(word));
 }
 
 // container 에 카드를 하나씩 그린다. words 는 이번에 볼 낱말이다. onDone({ known, forgot }) 은 다 보거나 그만둘 때 부른다.
@@ -124,7 +132,10 @@ export function runCards(container, words, { onDone }) {
       keys.set({ Enter: show, ArrowRight: show });
       answer.replaceChildren(back(), h('div', { class: 'actions word-decide' }, h('button', { type: 'button', class: 'primary word-next', onclick: show }, '다음')));
     };
-    keys.set({ Enter: reveal, ArrowLeft: forgotFromFront, ArrowRight: () => decide(true) });
+    // 앞 방향 카드의 일본어 한자 낱말에는 「읽는 법」 버튼 (↑) 을 둔다. 카드는 스스로 정하므로 읽는 법을 봐도 진도는 그대로 매긴다.
+    const text = wordTextEl(word);
+    const hint = reverse ? null : readingHint([[text, word]]);
+    keys.set({ Enter: reveal, ArrowLeft: forgotFromFront, ArrowRight: () => decide(true), ...(hint ? { ArrowUp: hint.use } : {}) });
     answer.append(
       h(
         'div',
@@ -133,7 +144,7 @@ export function runCards(container, words, { onDone }) {
         h('button', { type: 'button', class: 'word-reveal', onclick: reveal }, reverse ? '낱말 보기' : '뜻 보기'),
         h('button', { type: 'button', class: 'primary word-known', onclick: () => decide(true) }, '알았어요'),
       ),
-      h('p', { class: 'muted small key-hint' }, `← 몰랐어요 · Space ${reverse ? '낱말 보기' : '뜻 보기'} · → 알았어요`),
+      h('p', { class: 'muted small key-hint' }, `← 몰랐어요 · Space ${reverse ? '낱말 보기' : '뜻 보기'} · → 알았어요${hint ? ' · ↑ 읽는 법' : ''}`),
     );
     container.replaceChildren(
       h(
@@ -142,7 +153,7 @@ export function runCards(container, words, { onDone }) {
         h('span', { class: 'muted small' }, `남은 카드 ${queue.length + 1}장`),
         h('button', { type: 'button', class: 'link', onclick: finish }, '그만하기'),
       ),
-      h('div', { class: reverse ? 'word-card word-card-reverse' : 'word-card' }, reverse ? reverseFront(word) : wordFront(word), answer),
+      h('div', { class: reverse ? 'word-card word-card-reverse' : 'word-card' }, reverse ? reverseFront(word) : wordFront(word, { text, extra: hint?.button ?? '' }), answer),
     );
   }
 

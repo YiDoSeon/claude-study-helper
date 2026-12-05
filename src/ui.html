@@ -182,6 +182,11 @@
           <button type="button" id="w-mnemonic-btn"></button>
           <p id="w-mnemonic-status" class="status small" hidden></p>
         </div>
+        <div id="w-kanji" class="card" hidden>
+          <button type="button" id="w-kanji-btn"></button>
+          <p class="muted small">한자마다 뜻과 음 (예: 食 먹을 식) 을 받고, 예문 한자 위에 읽는 법을 붙여요. 카드 뒷면과 퀴즈 정답 화면에 보여요.</p>
+          <p id="w-kanji-status" class="status small" hidden></p>
+        </div>
         <div id="w-sentences" class="card">
           <button type="button" id="w-sentence-btn">오늘 외울 낱말로 문장 만들기</button>
           <div id="w-sentence-host"></div>
@@ -192,6 +197,10 @@
             <input type="number" id="w-limit-count" name="w-limit-count" min="1" max="100" step="1" inputmode="numeric" aria-label="하루 새 낱말 수">
           </div>
           <p class="muted small">매일 꾸준히 넣으면 한 달쯤 뒤 하루 카드는 이 수의 5배쯤 돼요.</p>
+        </div>
+        <div id="w-furigana" class="card" hidden>
+          <label class="word-limit-check"><input type="checkbox" id="w-furigana-on" name="w-furigana-on"> 일본어 한자 위에 읽는 법 늘 보이기</label>
+          <p class="muted small">끄면 카드 앞면과 퀴즈의 「읽는 법」 (↑) 으로 필요할 때만 봐요.</p>
         </div>
       </div>
       <div data-pane="list" hidden>

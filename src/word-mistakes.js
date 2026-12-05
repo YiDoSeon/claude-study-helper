@@ -1,5 +1,5 @@
 // 퀴즈 오답 기록: store 의 wordMistakes 컬렉션. 화면을 모르는 함수만 둔다.
-// 항목: { id, wordId, kind, chosenWordId, comment, at, commentedAt? }. commentedAt 은 메모를 쓴 시각. kind 는 퀴즈 종류 (meaning, word, listen, cloze), chosenWordId 는 고른 오답 보기의 낱말 id.
+// 항목: { id, wordId, kind, chosenWordId, comment, at, commentedAt? }. commentedAt 은 메모를 쓴 시각. kind 는 퀴즈 종류 (meaning, word, listen, reading, cloze), chosenWordId 는 고른 오답 보기의 낱말 id (읽는 법 고르기에서 바꾼 읽기를 고르면 null).
 import { list, get, put, newId } from './store.js';
 
 export function recordMistake({ wordId, kind, chosenWordId }, now = Date.now()) {

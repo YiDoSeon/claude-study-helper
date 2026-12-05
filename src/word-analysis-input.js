@@ -6,7 +6,7 @@ const DAY = 86400000;
 export const MIN_MISTAKES = 5; // 이 수보다 적으면 그 언어는 분석하지 않는다.
 export const MAX_MISTAKES = 100; // 한 요청에 보내는 오답 기록의 최대 수.
 
-const KIND_NAMES = { meaning: '뜻 고르기', word: '낱말 고르기', listen: '듣고 고르기', cloze: '빈칸 채우기' };
+const KIND_NAMES = { meaning: '뜻 고르기', word: '낱말 고르기', listen: '듣고 고르기', reading: '읽는 법 고르기', cloze: '빈칸 채우기' };
 const md = (ms) => `${new Date(ms).getMonth() + 1}/${new Date(ms).getDate()}`;
 
 // 그 언어 낱말의 최근 days 일 오답 기록. 지워진 낱말의 기록은 뺀다. 최근 것부터.

@@ -701,3 +701,13 @@ th, td { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: l
 .analysis-pattern, .analysis-suggestion { padding: 8px 0; border-bottom: 1px solid var(--border, rgba(128, 128, 128, 0.3)); }
 .analysis-description p, .analysis-summary p { margin: 2px 0; }
 .analysis-chips { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
+
+/* 후리가나와 한자 풀이 (furigana.js, word-reading-hint.js, views/word-kanji-view.js) */
+rt { font-size: 0.5em; font-weight: 400; color: var(--muted); }
+.word-text ruby rt { font-size: 0.42em; }
+.choice-text ruby rt { font-size: 0.6em; }
+.reading-hint { font-size: 0.9rem; }
+.word-kanji { list-style: none; padding: 0; margin: 6px 0; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.word-kanji li { margin: 0; }
+.kanji-char { font-size: 1.25rem; font-weight: 700; }
+.ruby-example p { line-height: 2.1; margin: 4px 0; }
