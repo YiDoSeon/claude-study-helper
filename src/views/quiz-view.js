@@ -166,6 +166,7 @@ function renderQuestion() {
   $('#q-tiles').hidden = !isWordOrder;
   wordOrder = isWordOrder
     ? createWordOrder($('#q-tiles'), q.tiles.map(stripSpeech), {
+        decoys: (q.decoys ?? []).map(stripSpeech),
         initial: current.pieces ?? [],
         onChange: (complete) => ($('#q-submit').disabled = !complete),
       })

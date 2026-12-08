@@ -168,6 +168,7 @@ pre {
 .tile { min-height: 40px; padding: 6px 12px; font-size: 1.05rem; }
 .word-answer .tile { border-color: var(--accent); }
 .tile.used { visibility: hidden; }
+.word-order .word-decoy-note { margin: 0 0 8px; }
 
 /* 풀기 화면의 「배우기」 칸 (lesson-picker.js). */
 .learn-box { margin: 4px 0 12px; padding: 10px; border: 1px dashed var(--accent); border-radius: 8px; }

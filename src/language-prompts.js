@@ -2,6 +2,7 @@
 // quiz.js 가 주제의 언어 (language.js 의 languageOf) 를 보고 프로그래밍 프롬프트 대신 이 프롬프트를 쓴다.
 import { EXPLANATION_RULES } from './explanation-rules.js';
 import { stagesOf } from './curriculum.js';
+import { DECOY_RULES, DECOY_GRADE_RULES } from './word-order-decoys.js';
 
 const LANGUAGE_NAMES = { en: '영어', ja: '일본어', zh: '중국어', ko: '국어' };
 
@@ -24,7 +25,7 @@ ${READING_RULES}
 
 발음 표시:
 ${SPEECH_RULES}
-- 이 표시는 prompt, answer, explanation 에만 쓴다. choices 와 tiles 에는 쓰지 않는다. 읽는 법을 묻는 문제에서는 답이 되는 글을 prompt 에서 감싸지 않는다 (들으면 답이 드러난다).
+- 이 표시는 prompt, answer, explanation 에만 쓴다. choices, tiles, decoys 에는 쓰지 않는다. 읽는 법을 묻는 문제에서는 답이 되는 글을 prompt 에서 감싸지 않는다 (들으면 답이 드러난다).
 
 필드 규칙:
 - type: multiple_choice, word_order, translate, short_answer 중 하나.
@@ -34,6 +35,7 @@ ${SPEECH_RULES}
 - choices: 객관식 보기 4개. 객관식이 아니면 빈 배열.
 - answer_index: 객관식 정답의 0부터 센 위치. 객관식이 아니면 -1.
 - tiles: word_order 의 낱말 조각을 정답 순서대로 3~8개 적는다. 앱이 섞어서 보여 준다. 영어는 낱말마다, 일본어와 중국어는 뜻 단위 (낱말에 조사나 어미를 붙인 덩어리) 로 나눈다. 문장 부호는 마지막 조각에 붙인다. 조각만 보고 순서가 하나로 정해지게 한다. word_order 가 아니면 빈 배열.
+${DECOY_RULES}
 - answer: 모범 답안. word_order 는 완성한 문장 그대로, translate 는 자연스러운 번역 하나, 객관식은 정답 보기의 글.
 ${EXPLANATION_RULES}`;
 
@@ -71,6 +73,7 @@ export const LANGUAGE_GRADE_SYSTEM = `너는 외국어와 국어 문제의 채�
 - 일본어는 로마자로, 중국어는 병음으로 쓴 답도 받는다. 로마자 표기 방식 (헵번식, 훈령식, 장음 표기) 의 차이는 틀린 것으로 보지 않는다. 병음의 성조는 부호, 숫자 (ni3 hao3), 생략을 모두 받되, 성조를 묻는 문제면 성조까지 본다.
 - 번역은 뜻이 같으면 맞다. 낱말이 모범 답안과 달라도 된다. 뜻 일부가 빠지거나 시제, 주어, 높임이 바뀌면 partial 이다.
 - 낱말 배열 (word_order) 은 학습자 답이 문법에 맞고 뜻이 같으면 순서가 모범 답안과 달라도 맞다.
+${DECOY_GRADE_RULES}
 - 학습자 답의 사소한 오타는 뜻을 알아볼 수 있으면 봐준다. 철자를 묻는 문제면 봐주지 않는다.
 
 국어 문제:

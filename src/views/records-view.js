@@ -6,6 +6,7 @@ import { attachChatNav } from '../chat-nav.js';
 import { pairActions, appendQuestionActions, attachExport } from '../qa-export.js';
 import { decoratePre } from '../code-block.js';
 import { stripSpeech } from '../speech.js';
+import { decoyLine } from '../word-order-decoys.js';
 import { list, get } from '../store.js';
 import { forkButton } from '../fork-dialog.js';
 import { fileChips } from '../attach-chips.js';
@@ -322,6 +323,7 @@ function recordDetail(r) {
     q.code ? decoratePre(h('pre', {}, h('code', {}, q.code))) : '',
     q.choices.length ? h('ol', {}, q.choices.map((c) => h('li', {}, stripSpeech(c)))) : '',
     q.tiles?.length ? h('p', { class: 'muted small' }, `낱말 조각: ${q.tiles.map(stripSpeech).join(' / ')}`) : '',
+    q.decoys?.length ? h('p', { class: 'muted small' }, decoyLine(q)) : '',
     h('h4', {}, '내 답'),
     h('p', {}, r.userAnswer || '(모르겠어요)'),
     r.feedback ? mdBlock(r.feedback) : '',

@@ -24,9 +24,12 @@ export const matchesTiles = (question, pieces) =>
   pieces.length === question.tiles.length && pieces.every((p, i) => p === question.tiles[i]);
 
 // container 에 「만든 문장」 줄과 조각 줄을 채운다. 조각을 누르면 문장 끝에 붙고, 문장의 조각을 누르면 되돌아간다.
+// decoys 는 문장에 쓰지 않는 함정 조각이다 (word-order-decoys.js). 있으면 같이 섞고 안내 줄을 보인다.
 // initial (조각 글 배열) 이 있으면 그 순서로 놓은 채 시작한다. onChange(complete) 는 놓을 때마다 부른다.
+// complete 는 제출해도 되는지다. 함정이 없으면 다 놓았을 때, 있으면 쓸 개수가 드러나지 않게 하나라도 놓았을 때 true 다.
 // 돌려주는 값: pieces() 는 놓은 조각 글, lock() 은 더 못 바꾸게 막는다.
-export function createWordOrder(container, tiles, { initial = [], onChange = () => {} } = {}) {
+export function createWordOrder(container, rightTiles, { decoys = [], initial = [], onChange = () => {} } = {}) {
+  const tiles = [...rightTiles, ...decoys];
   const order = shuffled(tiles.length);
   const placed = [];
   for (const text of initial) {
@@ -59,10 +62,13 @@ export function createWordOrder(container, tiles, { initial = [], onChange = () 
 
   function changed() {
     render();
-    onChange(placed.length === tiles.length);
+    onChange(decoys.length ? placed.length > 0 : placed.length === tiles.length);
   }
 
-  container.replaceChildren(answer, pool);
+  const note = decoys.length
+    ? [h('p', { class: 'word-decoy-note muted small' }, '쓰지 않는 조각도 섞여 있어요. 필요한 조각만 놓고 제출하세요.')]
+    : [];
+  container.replaceChildren(answer, ...note, pool);
   render();
   return {
     pieces: () => placed.map((i) => tiles[i]),

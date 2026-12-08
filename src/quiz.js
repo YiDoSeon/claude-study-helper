@@ -5,6 +5,7 @@ import { memoryPrompt } from './memory.js';
 import { EXPLANATION_RULES } from './explanation-rules.js';
 import { languageOf } from './language.js';
 import { languageQuestionSystem, LANGUAGE_GRADE_SYSTEM, LANGUAGE_TUTOR_SYSTEM, SPEECH_RULES, languageChatRules, lessonRules } from './language-prompts.js';
+import { pickDecoys, decoyProblem, decoyLine } from './word-order-decoys.js';
 
 // word_order 와 translate 는 언어 분야 (language-prompts.js) 에서만 낸다. tiles 는 word_order 의 낱말 조각이다.
 // tiles 가 생기기 전에 저장한 기록에는 tiles 가 없다.
@@ -20,6 +21,9 @@ const QuestionSchema = z.object({
   answer: z.string(),
   explanation: z.string(),
 });
+
+// 외국어 분야의 문제. decoys 는 word_order 의 함정 조각이다 (word-order-decoys.js).
+const ForeignQuestionSchema = QuestionSchema.extend({ decoys: z.array(z.string()) });
 
 const GradeSchema = z.object({
   verdict: z.enum(['correct', 'partial', 'wrong']),
@@ -119,20 +123,22 @@ export async function generateQuestion({ topic, difficulty, type, avoidConcepts 
   const user = lines.join('\n');
   const lang = languageOf(topic);
   const system = lang ? languageQuestionSystem(lang) : QUESTION_SYSTEM;
-  const question = await callJson({ system, user, schema: QuestionSchema, effort: 'medium', choice });
-  const problem = formatProblem(question, lang);
-  if (!problem) return withTiles(question);
+  const schema = lang && lang !== 'ko' ? ForeignQuestionSchema : QuestionSchema;
+  const question = await callJson({ system, user, schema, effort: 'medium', choice });
+  const problem = formatProblem(question, lang) ?? decoyProblem(question, difficulty);
+  if (!problem) return withTiles(question, difficulty);
   // 어긋난 점을 알려 주고 한 번만 다시 낸다.
   const retry = await callJson({
     system,
     user: `${user}\n\n앞서 낸 문제는 형식이 어긋났다: ${problem}\n필드 규칙대로 새로 내라.`,
-    schema: QuestionSchema,
+    schema,
     effort: 'medium',
     choice,
   });
+  // 다시 낸 문제에도 함정 조각이 없으면 함정 없이 낸다.
   const retryProblem = formatProblem(retry, lang);
   if (retryProblem) throw new FormatError(retryProblem);
-  return withTiles(retry);
+  return withTiles(retry, difficulty);
 }
 
 // 분야마다 낼 수 있는 형식. 언어 분야가 아니면 null 키를 쓴다.
@@ -142,8 +148,9 @@ const ALLOWED_TYPES = {
   foreign: ['multiple_choice', 'word_order', 'translate', 'short_answer'],
 };
 
-// word_order 가 아닌 문제의 tiles 는 쓰지 않으므로 비운다.
-const withTiles = (q) => (q.type === 'word_order' ? q : { ...q, tiles: [] });
+// word_order 가 아닌 문제의 tiles 는 쓰지 않으므로 비운다. 함정 조각은 난이도에 맞는 만큼만 남긴다.
+const withTiles = (q, difficulty) =>
+  q.type === 'word_order' ? { ...q, decoys: pickDecoys(q, difficulty) } : { ...q, tiles: [], decoys: [] };
 
 // type 과 choices, tiles, prompt 가 어긋난 점을 문장으로 돌려준다. 맞으면 null.
 function formatProblem(q, lang = null) {
@@ -179,6 +186,7 @@ export async function gradeAnswer(question, userAnswer, choice, topic = null) {
     '## 문제',
     question.prompt,
     question.code ? `\n\`\`\`${question.code_language}\n${question.code}\n\`\`\`` : '',
+    decoyLine(question),
     '## 모범 답안',
     question.answer,
     '## 학습자 답',
@@ -198,6 +206,7 @@ export function tutorContext(record) {
     q.code ? `\`\`\`${q.code_language}\n${q.code}\n\`\`\`` : '',
     q.choices.length ? q.choices.map((c, i) => `${i + 1}. ${c}`).join('\n') : '',
     q.tiles?.length ? `낱말 조각: ${q.tiles.join(' / ')}` : '',
+    decoyLine(q),
     '## 모범 답안',
     q.answer,
     '## 해설',
