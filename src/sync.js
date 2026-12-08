@@ -2,6 +2,7 @@
 import { getData, onChange, replaceWithMerged } from './store.js';
 import { getSetting, hasGithubSync } from './settings.js';
 import { folderOf, isSyncFile, partitionData } from './sync-layout.js';
+import { missingPaths } from './sync-missing.js';
 
 const API = 'https://api.github.com';
 const PUSH_DELAY_MS = 4000;
@@ -189,12 +190,14 @@ async function syncOnce() {
   }
 
   // 올릴 파일: 원격과 sha 가 다른 파일. 원격에 있는 파일은 먼저 받아 합친 뒤 내용을 다시 만든다.
+  // 이 기기에 통째로 없는 파일도 맞춘 sha 와 상관없이 받는다 (sync-missing.js).
   const uploads = new Map();
   const shaOf = new Map();
   for (;;) {
     uploads.clear();
-    const unmerged = [];
-    for (const [path, content] of partitionData(getData(), folder)) {
+    const files = partitionData(getData(), folder);
+    const unmerged = missingPaths(remote.keys(), files, folder).filter((path) => !fetched.has(path));
+    for (const [path, content] of files) {
       const sha = await blobSha(content);
       shaOf.set(path, sha);
       if (remote.get(path) === sha) continue;
