@@ -18,6 +18,7 @@ import { attachItemActions } from '../item-actions.js';
 import { put, get, list, newId } from '../store.js';
 import { inCategories, lastNode } from '../list-filter.js';
 import { applyResult, dueItems, findItemForRecord, addFromRecord } from '../review.js';
+import { reviewTypeOf } from '../review-type.js';
 import { FILE_ONLY_QUESTION } from '../chat-thread.js';
 import { attachPicker } from '../attach-picker.js';
 import { appendBubbleFiles } from '../attach-chips.js';
@@ -322,7 +323,7 @@ function next() {
 export function startReview(item, opts = {}) {
   reviewCategories = opts.categories ?? null;
   resetCardButtons();
-  startQuestion({ topic: item.topic, difficulty: item.difficulty, type: 'auto', review: item });
+  startQuestion({ topic: item.topic, difficulty: item.difficulty, type: reviewTypeOf(item), review: item });
 }
 
 // 「묻기」 대화에서 다룬 개념으로 문제를 낸다. 난이도와 형식은 묻기 화면에서 고른 값을 쓰고, 없으면 풀기 화면에 고른 값을 쓴다.
