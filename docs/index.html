@@ -526,10 +526,12 @@ th, td { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: l
   padding-bottom: env(safe-area-inset-bottom);
 }
 /* 터치 화면에서 키보드가 올라와 있으면 (keyboard-state.js 의 body.keyboard-open) 하단 탭을 숨기고 입력 영역을 화면 맨 아래에 붙인다.
-   ui.html 의 interactive-widget=resizes-content 로 화면 맨 아래가 키보드 바로 위가 된다. 탭까지 두면 좁은 화면이 더 좁아진다. */
+   ui.html 의 interactive-widget=resizes-content 로 화면 맨 아래가 키보드 바로 위가 된다. 탭까지 두면 좁은 화면이 더 좁아진다.
+   떠 있는 버튼 줄 (.chat-nav) 도 숨긴다. 줄어든 화면에서는 입력 영역 위에 둘 자리가 없어 화면 위쪽 밖으로 밀려난다. */
 @media (pointer: coarse) {
   body.keyboard-open .tabs { display: none; }
   body.keyboard-open .chat-dock { bottom: 0; }
+  body.keyboard-open .chat-nav { display: none; }
 }
 .tabs button { border: 0; border-radius: 0; background: none; color: var(--muted); min-height: 56px; min-width: 0; padding: 0 2px; }
 .tabs button.active { color: var(--accent); font-weight: 700; }
