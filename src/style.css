@@ -373,6 +373,29 @@ label.check input { width: auto; margin: 0; }
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.18);
   font-size: 0.9rem;
 }
+/* 좁은 화면에서는 버튼 줄을 「⋯」 하나로 접는다 (chat-nav-fold.js). 넓은 화면에서는 「⋯」 를 숨기고 버튼을 모두 보인다.
+   [hidden] 을 이기지 않게 :not([hidden]) 에만 display 를 준다. */
+.chat-nav-more { display: none; }
+@media (max-width: 560px) {
+  .chat-nav-more:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    min-width: 0;
+    height: 44px;
+    min-height: 0;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--surface);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.18);
+    font-size: 1.3rem;
+    line-height: 1;
+  }
+  .chat-nav-more[aria-expanded="true"] { color: var(--accent); border-color: var(--accent); }
+  .chat-nav:not(.open) > .chat-nav-toggle,
+  .chat-nav:not(.open) > .detail-tool { display: none; }
+}
 .chat-nav-panel {
   width: min(320px, calc(100vw - 32px));
   max-height: 55vh;
@@ -492,6 +515,12 @@ th, td { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: l
   background: var(--surface);
   border-top: 1px solid var(--border);
   padding-bottom: env(safe-area-inset-bottom);
+}
+/* 터치 화면에서 키보드가 올라와 있으면 (keyboard-state.js 의 body.keyboard-open) 하단 탭을 숨기고 입력 영역을 화면 맨 아래에 붙인다.
+   ui.html 의 interactive-widget=resizes-content 로 화면 맨 아래가 키보드 바로 위가 된다. 탭까지 두면 좁은 화면이 더 좁아진다. */
+@media (pointer: coarse) {
+  body.keyboard-open .tabs { display: none; }
+  body.keyboard-open .chat-dock { bottom: 0; }
 }
 .tabs button { border: 0; border-radius: 0; background: none; color: var(--muted); min-height: 56px; min-width: 0; padding: 0 2px; }
 .tabs button.active { color: var(--accent); font-weight: 700; }

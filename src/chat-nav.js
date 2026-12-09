@@ -3,6 +3,7 @@
 // 질문으로 옮길 때 방문 기록을 하나 넣어, 뒤로 가기가 옮기기 전 위치로 돌아가게 한다 (router.js).
 import { h } from './dom.js';
 import { pushPosition } from './router.js';
+import { attachNavFold } from './chat-nav-fold.js';
 
 const TITLE_LENGTH = 60;
 
@@ -61,6 +62,7 @@ export function attachChatNav(container, { questionSelector, bottom = container,
   // 접기 손잡이 (dock-toggle.js) 가 dock 위로 나와 있으면 그 위에 둔다. attachDockToggle 이 먼저 불린다.
   if (dock?.querySelector('.dock-toggle')) nav.classList.add('above-toggle');
   container.after(nav);
+  attachNavFold(nav);
   if (dock) {
     // dock 은 sticky 라 대화가 짧으면 화면 맨 아래보다 위에 있다. 그래서 높이가 아니라 실제 위쪽 경계의 위치를 잰다.
     // --dock-rise: 화면 아래 끝에서 dock 위쪽 경계까지의 거리. 화면이 숨어 있어 높이가 0 이면 재지 않는다.

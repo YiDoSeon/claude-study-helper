@@ -20,6 +20,7 @@ import { initSettingsView, renderSettingsView } from './views/settings-view.js';
 import { updateModelHint } from './model-hint.js';
 import { updateLocalNotice } from './local-notice.js';
 import { installWheelGuard } from './wheel-guard.js';
+import { watchKeyboard } from './keyboard-state.js';
 import { cleanupAttachments } from './attachment-cleanup.js';
 
 const RENDERERS = {
@@ -99,6 +100,7 @@ function backToWordsList() {
 async function init() {
   initSaveNotice();
   installWheelGuard();
+  watchKeyboard();
   // 기록을 읽는 일은 모두 저장된 기록을 불러온 뒤에 한다.
   await initStore();
   cleanupAttachments();
