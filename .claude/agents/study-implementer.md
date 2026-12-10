@@ -6,7 +6,7 @@ effort: medium
 disallowedTools: Agent, Workflow, Artifact
 ---
 
-study-helper (`D:\Workspace\Idea\study-helper`) 의 기능 하나를 지시서대로 구현하고 테스트한다.
+study-helper (`D:\Workspace\Idea\study-helper\study-helper`) 의 기능 하나를 지시서대로 구현하고 테스트한다.
 
 ## 일하는 방식
 

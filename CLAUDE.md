@@ -33,7 +33,7 @@
 2. Node 로직 테스트: `<테스트 폴더>\` 의 `*.mjs` 를 하나씩 `node` 로 실행한다.
 3. 화면 흐름 테스트: `<테스트 폴더>\jsdom\` 의 `*.cjs` 를 하나씩 `node` 로 실행한다. `dist/study.html` 을 읽으므로 빌드한 뒤에 실행한다. `fake-github.cjs` 는 테스트가 아니라 가짜 GitHub 도우미다.
 
-- 테스트 폴더는 저장소 밖의 `D:\Workspace\Idea\study-helper-tests` 다. 커밋하지 않는다. `jsdom\` 에 jsdom 26 이 설치되어 있다.
+- 테스트 폴더는 저장소 밖의 `D:\Workspace\Idea\study-helper\study-helper-tests` 다 (저장소와 같은 상위 폴더 `D:\Workspace\Idea\study-helper` 안). 커밋하지 않는다. `jsdom\` 에 jsdom 26 이 설치되어 있다.
 - 2026-11-30 까지는 테스트를 세션 scratchpad (임시 폴더) 에 두었다가 Windows 임시 폴더 정리로 지워졌다. 테스트를 임시 폴더에 두지 않는다.
 - 새 기능에는 새 jsdom 테스트 파일을 만든다. 테스트 파일은 Write 도구로 만든다.
 - 테스트는 결과를 출력만 하지 말고 `check()` 로 판정하고, 실패가 있으면 0 이 아닌 코드로 끝낸다.
