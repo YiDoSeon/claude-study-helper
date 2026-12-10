@@ -19,6 +19,7 @@ import { put, get, list, newId } from '../store.js';
 import { inCategories, lastNode } from '../list-filter.js';
 import { applyResult, dueItems, findItemForRecord, addFromRecord } from '../review.js';
 import { reviewTypeOf } from '../review-type.js';
+import { startQueue, clearQueue, queueActive, takeNext, queueProgress } from '../review-queue.js';
 import { FILE_ONLY_QUESTION } from '../chat-thread.js';
 import { attachPicker } from '../attach-picker.js';
 import { appendBubbleFiles } from '../attach-chips.js';
@@ -148,7 +149,7 @@ async function startQuestion(opts) {
 
 function renderQuestion() {
   const q = current.question;
-  $('#q-badge').textContent = current.review ? '복습' : current.difficulty;
+  $('#q-badge').textContent = current.review ? reviewBadge() : current.difficulty;
   $('#q-concept').textContent = q.concept;
   $('#q-topic').textContent = [...current.topic.path, current.topic.detail].filter(Boolean).join(' › ');
   renderMarkdown($('#q-prompt'), q.prompt);
@@ -296,6 +297,18 @@ function resetCardButtons() {
 
 function next() {
   resetCardButtons();
+  if (current.review && queueActive()) {
+    const total = queueProgress().total;
+    const item = takeNext();
+    if (item) {
+      askReview(item);
+    } else {
+      current = null;
+      showPanels({ setup: true, card: false, result: false, tutor: false });
+      setStatus(`고른 목록의 개념 ${total}개를 다 풀었어요.`);
+    }
+    return;
+  }
   if (current.review) {
     const categories = reviewCategories;
     const [item] = dueItems().filter((r) => categories === null || inCategories(r.topic.path, categories));
@@ -320,15 +333,33 @@ function next() {
 }
 
 // opts.categories (경로 글자 배열) 가 있으면 「다음」 이 그 분야들의 추천 개념만 낸다. 없으면 범위를 지운다.
+// opts.queue (복습 id 배열) 가 있으면 그 목록을 차례로 낸다 (review-queue.js). 첫 개념은 목록의 맨 앞이다.
 export function startReview(item, opts = {}) {
   reviewCategories = opts.categories ?? null;
+  if (opts.queue) {
+    startQueue(opts.queue);
+    item = takeNext() ?? item;
+  } else {
+    clearQueue();
+  }
+  askReview(item);
+}
+
+// 범위 (분야, 대기열) 는 건드리지 않고 복습 문제 하나를 낸다. 「한 번 더」 도 이것을 쓴다.
+function askReview(item) {
   resetCardButtons();
   startQuestion({ topic: item.topic, difficulty: item.difficulty, type: reviewTypeOf(item), review: item });
+}
+
+function reviewBadge() {
+  const progress = queueProgress();
+  return progress ? `복습 ${progress.at}/${progress.total}` : '복습';
 }
 
 // 「묻기」 대화에서 다룬 개념으로 문제를 낸다. 난이도와 형식은 묻기 화면에서 고른 값을 쓰고, 없으면 풀기 화면에 고른 값을 쓴다.
 export function startFromChat({ topic, context, difficulty, type }) {
   reviewCategories = null;
+  clearQueue();
   resetCardButtons();
   startQuestion({
     topic,
@@ -469,13 +500,14 @@ export function initQuizView({ onContinueInAsk, onLesson }) {
       type: $('#q-type').value,
     });
     reviewCategories = null;
+    clearQueue();
     resetCardButtons();
     startQuestion({ ...readSetup(), review: null });
   });
   $('#q-submit').addEventListener('click', () => submit(false));
   $('#q-giveup').addEventListener('click', () => submit(true));
   $('#q-next').addEventListener('click', next);
-  $('#q-again').addEventListener('click', () => startReview(get('reviews', current.review.id) ?? current.review));
+  $('#q-again').addEventListener('click', () => askReview(get('reviews', current.review.id) ?? current.review));
   $('#q-add-review').addEventListener('click', () => {
     addFromRecord(current.record);
     renderAddReviewButton();

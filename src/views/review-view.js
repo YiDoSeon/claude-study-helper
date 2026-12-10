@@ -3,10 +3,13 @@ import { $, h, formatDate } from '../dom.js';
 import { splitTerms, searchFields, markParts } from '../list-search.js';
 import { createFilterBar, isFiltered, compareText, inCategories, categoryOptions, pathText, lastNode, REVIEW_FIELDS, REVIEW_SORTS } from '../list-filter.js';
 import { dueItems, pendingItems, offItems, removeItem, restoreItem } from '../review.js';
+import { get } from '../store.js';
+import { createQueueBar } from './review-queue-bar.js';
 
 const STEPS = 5;
 let onStartReview = () => {};
 let filterBar = null;
+let queueBar = null;
 
 function hitLine(hit) {
   if (!hit) return '';
@@ -108,6 +111,7 @@ export function renderReviewView() {
   $('#r-count').textContent = countText('복습할 개념', pending.length, pendingRows.length, filtered);
   $('#r-count').hidden = pending.length === 0;
   $('#r-list').replaceChildren(...pendingRows.map((x) => pendingItem(x.item, now, x.hit, terms)));
+  queueBar.setItems(pendingRows.map((x) => x.item));
 
   const offRows = searchAndCat(off, f);
   $('#r-off-card').hidden = off.length === 0;
@@ -119,6 +123,12 @@ export function renderReviewView() {
 // onStart(item, { categories }) : 분야 필터가 걸렸으면 고른 분야만 차례로 풀게 범위를 넘긴다.
 export function initReviewView({ onStart }) {
   onStartReview = (item) => onStart(item);
+  queueBar = createQueueBar($('#r-queue'), {
+    onStart: (ids) => {
+      const item = get('reviews', ids[0]);
+      if (item) onStart(item, { queue: ids });
+    },
+  });
   // 필터 줄은 한 번만 만든다. 다시 그리면 검색칸의 포커스와 글자가 사라진다.
   filterBar = createFilterBar($('#r-filter'), {
     key: 'review.filter',
