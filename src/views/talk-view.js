@@ -9,7 +9,8 @@ import { describeError } from '../api.js';
 import { createChoicePicker, defaultChoice, resolveChoice } from '../chat-choice.js';
 import { onModelHintUpdate } from '../model-hint.js';
 import { collectSources, mergeSources, hasSearchBlocks, hasLink } from '../web-search.js';
-import { fetchReleaseNotes } from '../github-release.js';
+import { fetchLinkedReleases } from '../release-notes.js';
+import { attachReleasePicker } from '../release-picker.js';
 import { put, get, newId } from '../store.js';
 import { attachItemActions } from '../item-actions.js';
 import { chatPreface } from '../chat-fork.js';
@@ -114,8 +115,8 @@ async function send(event) {
   const body = appendBubble($('#g-log'), 'assistant', '…');
   const button = $('#g-form button[type="submit"]');
   button.disabled = true;
-  // GitHub 릴리스 링크는 앱이 직접 받아 질문 뒤에 붙인다 (github-release.js, 묻기와 같다).
-  const release = await fetchReleaseNotes(text);
+  // GitHub·Unity 릴리스 링크는 앱이 직접 받아 질문 뒤에 붙인다 (release-notes.js, 묻기와 같다).
+  const release = await fetchLinkedReleases(text);
   const sent = text + release.note;
   chat.messages.push({ role: 'user', content: userContent(chat.messages.length ? sent : withContext(chatPreface(chat), sent), files) });
 
@@ -199,6 +200,15 @@ export function initTalkView({ onOpenChat }) {
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) $('#g-form').requestSubmit();
   });
   tapConfirm($('#g-new'), { confirmLabel: '한 번 더 누르면 새 대화', onConfirm: newChat });
+  attachReleasePicker($('#g-release'), $('#g-release-panel'), {
+    onAsk: (text) => {
+      $('#g-input').value = text;
+      $('#g-form').requestSubmit();
+    },
+    getQuestion: () => $('#g-input').value,
+    getModel: () => picker.get().model,
+    isBusy: () => $('#g-form button[type="submit"]').disabled,
+  });
   attachDockToggle($('#view-talk .chat-dock'));
   const nav = attachChatNav($('#g-log'), { questionSelector: '.bubble.user', bottom: $('#g-form'), dock: $('#view-talk .chat-dock') });
   attachExport(nav, $('#g-log'), () => chat && { title: chat.title, pairs: chat.history });

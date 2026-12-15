@@ -1,6 +1,7 @@
 // 질문 속 GitHub 릴리스 링크를 앱이 GitHub API 로 직접 받아, 모델에게만 보내는 글로 만든다.
 // 링크 열기 (web_fetch) 서버는 예전에 받아 둔 사본을 주거나 개별 릴리스 페이지를 열지 못할 때가 있어서 (2026-11-07) 이 길로 받는다.
 // api.github.com 은 브라우저에서 바로 부를 수 있다. 토큰 없이 부르므로 IP 마다 시간당 60회 제한이 있고, 동기화 토큰은 보내지 않는다.
+import { getJson } from './release-http.js';
 
 // /releases/tag/<tag>, /releases#release-<tag>, /releases/latest, /releases (목록)
 const RELEASE_LINK = /https?:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/releases(?:\/tag\/([^\s#?)>\]]+)|\/(latest))?(?:#release-([^\s)>\]]+))?/gi;
@@ -10,7 +11,6 @@ const LIST_COUNT = 5; // 목록 링크면 최근 릴리스 몇 개를 받을지
 // 예전에는 12000 자에서 잘라, 긴 릴리스 노트 (Claude Code v2.1.333, v2.1.334) 의 뒷부분을 모델이 받지 못했다 (2026-12-02).
 // 어떤 길이를 정해도 그보다 긴 노트가 나오면 같은 일이 생긴다. 남는 한도는 모델 입력 크기뿐이고,
 // 넘으면 API 가 오류를 돌려주어 화면에 오류로 보인다 (조용히 빠지지 않는다).
-const TIMEOUT_MS = 8000;
 
 // text 의 GitHub 릴리스 링크를 [{ owner, repo, tag? , latest? }] 로 돌려준다. tag 도 latest 도 없으면 목록 링크다.
 export function findReleaseLinks(text) {
@@ -35,17 +35,6 @@ function apiUrl({ owner, repo, tag, latest }) {
 
 const linkLabel = ({ owner, repo, tag, latest }) => `${owner}/${repo} ${tag ?? (latest ? '최신 릴리스' : '릴리스 목록')}`;
 
-async function getJson(url) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  try {
-    const res = await fetch(url, { headers: { Accept: 'application/vnd.github+json' }, signal: controller.signal });
-    return { status: res.status, data: res.ok ? await res.json() : null };
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 function describe(release) {
   const body = (release.body ?? '').trim();
   return [
@@ -67,7 +56,7 @@ export async function fetchReleaseNotes(text) {
   const sources = [];
   for (const link of links) {
     try {
-      const { status, data } = await getJson(apiUrl(link));
+      const { status, data } = await getJson(apiUrl(link), { Accept: 'application/vnd.github+json' });
       if (status === 404) {
         parts.push(`- ${linkLabel(link)}: GitHub API 에 이 릴리스가 없다 (404).`);
         continue;

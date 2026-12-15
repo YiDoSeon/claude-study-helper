@@ -5,13 +5,13 @@ import { loadStoredData, saveStoredData } from './data-storage.js';
 // words 는 낱말 내용 (words.js), wordProgress 는 진도 (word-progress.js), decks·deckWords 는 단어장과 소속 (word-decks.js),
 // wordMistakes 는 퀴즈 오답 기록 (word-mistakes.js), wordSettings 는 기기끼리 같게 쓰는 단어 설정 (word-daily.js 의 하루 새 낱말 한도) 이다.
 // confusions 는 헷갈림 짝 등록부 (word-confusions.js), wordStudies 는 AI 결과 기록 (word-studies.js) 이다.
-// attachments 는 질문에 붙인 파일 (attachments.js) 이다.
-export const COLLECTIONS = ['records', 'reviews', 'topics', 'chats', 'usage', 'stars', 'notes', 'archive', 'memories', 'words', 'wordProgress', 'decks', 'deckWords', 'wordMistakes', 'wordSettings', 'confusions', 'wordStudies', 'kanaProgress', 'attachments'];
+// attachments 는 질문에 붙인 파일 (attachments.js), releaseTargets 는 릴리스를 물어볼 대상으로 더한 저장소 (release-targets.js) 이다.
+export const COLLECTIONS = ['records', 'reviews', 'topics', 'chats', 'usage', 'stars', 'notes', 'archive', 'memories', 'words', 'wordProgress', 'decks', 'deckWords', 'wordMistakes', 'wordSettings', 'confusions', 'wordStudies', 'kanaProgress', 'attachments', 'releaseTargets'];
 
 function emptyData() {
   return {
     version: 1, records: {}, reviews: {}, topics: {}, chats: {}, usage: {}, stars: {}, notes: {}, archive: {}, memories: {}, words: {},
-    wordProgress: {}, decks: {}, deckWords: {}, wordMistakes: {}, wordSettings: {}, confusions: {}, wordStudies: {}, kanaProgress: {}, attachments: {},
+    wordProgress: {}, decks: {}, deckWords: {}, wordMistakes: {}, wordSettings: {}, confusions: {}, wordStudies: {}, kanaProgress: {}, attachments: {}, releaseTargets: {},
   };
 }
 

@@ -13,7 +13,7 @@ export function withContext(preface, question) {
 }
 
 // 저장된 글만으로 API 에 보낼 대화를 만든다. thinking 블록과 검색 블록은 들어가지 않는다.
-// linkNote 는 질문할 때 앱이 받아 붙인 GitHub 릴리스 글 (github-release.js) 이라 질문 뒤에 다시 붙인다.
+// linkNote 는 질문할 때 앱이 받아 붙인 GitHub·Unity 릴리스 글 (release-notes.js) 이라 질문 뒤에 다시 붙인다.
 // 질문에 붙인 파일 (files) 은 저장된 첨부에서 찾아 다시 붙인다 (attachments.js).
 export function textMessages(saved) {
   const preface = chatPreface(saved);

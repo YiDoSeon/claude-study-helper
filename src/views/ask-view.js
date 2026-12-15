@@ -11,7 +11,7 @@ import { describeError } from '../api.js';
 import { createChoicePicker, defaultChoice, resolveChoice } from '../chat-choice.js';
 import { onModelHintUpdate } from '../model-hint.js';
 import { collectSources, mergeSources, hasSearchBlocks, hasLink } from '../web-search.js';
-import { fetchReleaseNotes } from '../github-release.js';
+import { fetchLinkedReleases } from '../release-notes.js';
 import { put, get, list, newId } from '../store.js';
 import { attachItemActions } from '../item-actions.js';
 import { chatPreface } from '../chat-fork.js';
@@ -126,8 +126,8 @@ async function send(event) {
   const body = appendBubble($('#a-log'), 'assistant', '…');
   const button = $('#a-form button[type="submit"]');
   button.disabled = true;
-  // GitHub 릴리스 링크는 앱이 직접 받아 질문 뒤에 붙인다 (github-release.js). 화면의 질문 글에는 넣지 않고 linkNote 로 따로 저장한다.
-  const release = await fetchReleaseNotes(text);
+  // GitHub·Unity 릴리스 링크는 앱이 직접 받아 질문 뒤에 붙인다 (release-notes.js). 화면의 질문 글에는 넣지 않고 linkNote 로 따로 저장한다.
+  const release = await fetchLinkedReleases(text);
   const sent = text + release.note;
   chat.messages.push({ role: 'user', content: userContent(chat.messages.length ? sent : withContext(chatPreface(chat), sent), files) });
 
